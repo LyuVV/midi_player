@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using Melanchall.DryWetMidi.Multimedia;
 using Microsoft.Extensions.Logging;
 using MidiPlayer.Models;
 using MidiPlayer.Services;
@@ -41,8 +40,7 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
         _midiService.MasterFaderValueChanged += OnMasterFaderValueChanged;
         _midiService.MidiEventObserved += OnMidiEventObserved;
 
-        DevicesWatcher.Instance.DeviceAdded += OnDeviceListChanged;
-        DevicesWatcher.Instance.DeviceRemoved += OnDeviceListChanged;
+        _midiService.DeviceListChanged += OnDeviceListChanged;
     }
 
     public ObservableCollection<string> DeviceNames { get; } = [];
@@ -123,6 +121,8 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
+            await EnsureBluetoothPermissionAsync();
+
             var config = await _configLoader.LoadAsync();
             _midiService.Configure(config);
             await _playerController.InitializeAsync(config);
@@ -137,6 +137,23 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
             SetError($"Initialization failed: {ex.Message}");
             _logger.LogError(ex, "Application initialization failed");
         }
+    }
+
+    private async Task EnsureBluetoothPermissionAsync()
+    {
+#if ANDROID
+        try
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.Bluetooth>();
+            if (status != PermissionStatus.Granted)
+                await Permissions.RequestAsync<Permissions.Bluetooth>();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to request Bluetooth permission");
+        }
+#endif
+        await Task.CompletedTask;
     }
 
     private System.Threading.Timer? _levelTimer;
@@ -192,13 +209,12 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
         _midiService.NoteTriggered -= OnNoteTriggered;
         _midiService.MasterFaderValueChanged -= OnMasterFaderValueChanged;
         _midiService.MidiEventObserved -= OnMidiEventObserved;
-        DevicesWatcher.Instance.DeviceAdded -= OnDeviceListChanged;
-        DevicesWatcher.Instance.DeviceRemoved -= OnDeviceListChanged;
+        _midiService.DeviceListChanged -= OnDeviceListChanged;
         _midiService.Dispose();
         _playerController.Dispose();
     }
 
-    private void ToggleConnect()
+    private async void ToggleConnect()
     {
         try
         {
@@ -216,13 +232,15 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
                     return;
                 }
 
-                _midiService.Connect(SelectedDevice!);
+                await EnsureBluetoothPermissionAsync();
+                await _midiService.ConnectAsync(SelectedDevice!);
                 IsConnected = true;
                 SetInfo($"Connected to '{SelectedDevice}'. Move a fader or press a note button.");
             }
         }
         catch (Exception ex)
         {
+            IsConnected = false;
             SetError(ex.Message);
             _logger.LogError(ex, "Failed to toggle MIDI connection");
         }
@@ -237,8 +255,12 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
         SelectedDevice = DeviceNames.Contains(current ?? string.Empty) ? current : DeviceNames.FirstOrDefault();
     }
 
-    private void OnDeviceListChanged(object? sender, DeviceAddedRemovedEventArgs e) =>
-        MainThread.BeginInvokeOnMainThread(RefreshDevices);
+    private void OnDeviceListChanged(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            IsConnected = _midiService.IsConnected;
+            RefreshDevices();
+        });
 
     private void TogglePlay(string trackId)
     {

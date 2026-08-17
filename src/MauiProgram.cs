@@ -22,6 +22,11 @@ public static class MauiProgram
 #endif
 
 		builder.Services.AddSingleton<AppConfigLoader>();
+#if ANDROID
+		builder.Services.AddSingleton<IMidiInputProvider, MidiPlayer.Platforms.Android.AndroidMidiInputProvider>();
+#else
+		builder.Services.AddSingleton<IMidiInputProvider, MidiPlayer.Platforms.Windows.WindowsMidiInputProvider>();
+#endif
 		builder.Services.AddSingleton<MidiService>();
 		builder.Services.AddSingleton<PlayerController>();
 		builder.Services.AddSingleton<MainPageViewModel>();

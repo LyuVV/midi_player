@@ -1,6 +1,3 @@
-using Melanchall.DryWetMidi.Common;
-using Melanchall.DryWetMidi.Core;
-using Melanchall.DryWetMidi.Multimedia;
 using Microsoft.Extensions.Logging;
 using MidiPlayer.Models;
 
@@ -9,12 +6,16 @@ namespace MidiPlayer.Services;
 public sealed class MidiService : IDisposable
 {
     private readonly ILogger<MidiService> _logger;
+    private readonly IMidiInputProvider _midiInputProvider;
     private AppConfig? _config;
-    private InputDevice? _device;
 
-    public MidiService(ILogger<MidiService> logger)
+    public MidiService(ILogger<MidiService> logger, IMidiInputProvider midiInputProvider)
     {
         _logger = logger;
+        _midiInputProvider = midiInputProvider;
+        _midiInputProvider.MessageReceived += OnMessageReceived;
+        _midiInputProvider.DeviceListChanged += OnDeviceListChanged;
+        _midiInputProvider.ErrorOccurred += OnErrorOccurred;
     }
 
     public event EventHandler<FaderValueChangedEventArgs>? FaderValueChanged;
@@ -25,134 +26,117 @@ public sealed class MidiService : IDisposable
 
     public event EventHandler<string>? MidiEventObserved;
 
-    public bool IsConnected => _device is { IsEnabled: true };
+    public event EventHandler? DeviceListChanged;
+
+    public bool IsConnected => _midiInputProvider.IsConnected;
 
     public void Configure(AppConfig config)
     {
         _config = config;
     }
 
-    public IReadOnlyList<string> GetDeviceNames()
+    public IReadOnlyList<string> GetDeviceNames() => _midiInputProvider.GetDeviceNames();
+
+    public async Task ConnectAsync(string deviceName)
     {
-        try
-        {
-            return InputDevice.GetAll().Select(d => d.Name).ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to enumerate MIDI input devices");
-            return [];
-        }
+        await _midiInputProvider.ConnectAsync(deviceName);
+        _logger.LogInformation("Connected to MIDI input device '{Name}'", deviceName);
     }
 
-    public void Connect(string deviceName)
+    public void Disconnect() => _midiInputProvider.Disconnect();
+
+    public void Dispose()
     {
-        Disconnect();
-
-        var device = InputDevice.GetAll().FirstOrDefault(d => string.Equals(d.Name, deviceName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException($"MIDI device '{deviceName}' was not found.");
-
-        _device = device;
-        _device.EventReceived += OnEventReceived;
-        _device.ErrorOccurred += OnErrorOccurred;
-        _device.StartEventsListening();
-        _logger.LogInformation("Connected to MIDI input device '{Name}'", device.Name);
+        _midiInputProvider.MessageReceived -= OnMessageReceived;
+        _midiInputProvider.DeviceListChanged -= OnDeviceListChanged;
+        _midiInputProvider.ErrorOccurred -= OnErrorOccurred;
+        _midiInputProvider.Dispose();
     }
 
-    public void Disconnect()
+    private void OnErrorOccurred(object? sender, string message)
     {
-        if (_device is null)
-            return;
-
-        _device.StopEventsListening();
-        _device.EventReceived -= OnEventReceived;
-        _device.ErrorOccurred -= OnErrorOccurred;
-        _device.Dispose();
-        _device = null;
-        _logger.LogInformation("Disconnected from MIDI input device");
+        _logger.LogError("MIDI device error: {Message}", message);
+        MidiEventObserved?.Invoke(this, message);
     }
 
-    public void Dispose() => Disconnect();
+    private void OnDeviceListChanged(object? sender, EventArgs e) =>
+        DeviceListChanged?.Invoke(this, EventArgs.Empty);
 
-    private void OnErrorOccurred(object? sender, ErrorOccurredEventArgs e)
-    {
-        _logger.LogError(e.Exception, "MIDI device error");
-    }
-
-    private void OnEventReceived(object? sender, MidiEventReceivedEventArgs e)
+    private void OnMessageReceived(object? sender, MidiMessage message)
     {
         var config = _config;
-        var description = DescribeEvent(e.Event);
+        var description = DescribeMessage(message);
         MidiEventObserved?.Invoke(this, description);
         _logger.LogDebug("MIDI in: {Description}", description);
 
         if (config is null)
             return;
 
-        switch (e.Event)
+        switch (message.Kind)
         {
-            case ControlChangeEvent cc:
-                foreach (var fader in FindFaders(config.Faders, cc.Channel, cc.ControlNumber))
-                    FaderValueChanged?.Invoke(this, new FaderValueChangedEventArgs(fader.TrackId, cc.ControlValue / (double)SevenBitNumber.MaxValue));
-                foreach (var fader in FindFaders(config.MasterFaders, cc.Channel, cc.ControlNumber))
-                    MasterFaderValueChanged?.Invoke(this, new MasterFaderValueChangedEventArgs(cc.ControlValue / (double)SevenBitNumber.MaxValue));
-                foreach (var trigger in FindCcTriggers(config, cc.Channel, cc.ControlNumber))
-                    NoteTriggered?.Invoke(this, new NoteTriggeredEventArgs(trigger, cc.ControlValue > 0));
+            case MidiMessageKind.ControlChange:
+                foreach (var fader in FindFaders(config.Faders, message.Channel, message.Value1))
+                    FaderValueChanged?.Invoke(this, new FaderValueChangedEventArgs(fader.TrackId, message.Value2 / (double)127));
+                foreach (var fader in FindFaders(config.MasterFaders, message.Channel, message.Value1))
+                    MasterFaderValueChanged?.Invoke(this, new MasterFaderValueChangedEventArgs(message.Value2 / (double)127));
+                foreach (var trigger in FindCcTriggers(config, message.Channel, message.Value1))
+                    NoteTriggered?.Invoke(this, new NoteTriggeredEventArgs(trigger, message.Value2 > 0));
                 break;
 
-            case PitchBendEvent pb:
-                foreach (var fader in FindPitchBendFaders(config.Faders, pb.Channel))
-                    FaderValueChanged?.Invoke(this, new FaderValueChangedEventArgs(fader.TrackId, pb.PitchValue / (double)16383));
-                foreach (var fader in FindPitchBendFaders(config.MasterFaders, pb.Channel))
-                    MasterFaderValueChanged?.Invoke(this, new MasterFaderValueChangedEventArgs(pb.PitchValue / (double)16383));
+            case MidiMessageKind.PitchBend:
+                foreach (var fader in FindPitchBendFaders(config.Faders, message.Channel))
+                    FaderValueChanged?.Invoke(this, new FaderValueChangedEventArgs(fader.TrackId, message.Value1 / (double)16383));
+                foreach (var fader in FindPitchBendFaders(config.MasterFaders, message.Channel))
+                    MasterFaderValueChanged?.Invoke(this, new MasterFaderValueChangedEventArgs(message.Value1 / (double)16383));
                 break;
 
-            case NoteOnEvent note when note.Velocity > 0:
-                foreach (var trigger in FindTriggers(config, note.Channel, note.NoteNumber))
+            case MidiMessageKind.NoteOn when message.Value2 > 0:
+                foreach (var trigger in FindTriggers(config, message.Channel, message.Value1))
                     NoteTriggered?.Invoke(this, new NoteTriggeredEventArgs(trigger, true));
                 break;
 
-            case NoteOnEvent note:
-                foreach (var trigger in FindTriggers(config, note.Channel, note.NoteNumber))
+            case MidiMessageKind.NoteOn:
+                foreach (var trigger in FindTriggers(config, message.Channel, message.Value1))
                     NoteTriggered?.Invoke(this, new NoteTriggeredEventArgs(trigger, false));
                 break;
 
-            case NoteOffEvent note:
-                foreach (var trigger in FindTriggers(config, note.Channel, note.NoteNumber))
+            case MidiMessageKind.NoteOff:
+                foreach (var trigger in FindTriggers(config, message.Channel, message.Value1))
                     NoteTriggered?.Invoke(this, new NoteTriggeredEventArgs(trigger, false));
                 break;
         }
     }
 
-    private static string DescribeEvent(MidiEvent midiEvent) =>
-        midiEvent switch
+    private static string DescribeMessage(MidiMessage message) =>
+        message.Kind switch
         {
-            ControlChangeEvent cc => $"CC {cc.ControlNumber} ch {cc.Channel} val {cc.ControlValue}",
-            NoteOnEvent note when note.Velocity > 0 => $"NoteOn {note.NoteNumber} ch {note.Channel} vel {note.Velocity}",
-            NoteOffEvent note => $"NoteOff {note.NoteNumber} ch {note.Channel}",
-            ProgramChangeEvent pc => $"ProgramChange {pc.ProgramNumber} ch {pc.Channel}",
-            PitchBendEvent pb => $"PitchBend ch {pb.Channel} val {pb.PitchValue}",
-            _ => midiEvent.EventType.ToString(),
+            MidiMessageKind.ControlChange => $"CC {message.Value1} ch {message.Channel} val {message.Value2}",
+            MidiMessageKind.NoteOn when message.Value2 > 0 => $"NoteOn {message.Value1} ch {message.Channel} vel {message.Value2}",
+            MidiMessageKind.NoteOn => $"NoteOff {message.Value1} ch {message.Channel}",
+            MidiMessageKind.NoteOff => $"NoteOff {message.Value1} ch {message.Channel}",
+            MidiMessageKind.ProgramChange => $"ProgramChange {message.Value1} ch {message.Channel}",
+            MidiMessageKind.PitchBend => $"PitchBend ch {message.Channel} val {message.Value1}",
+            _ => message.Kind.ToString(),
         };
 
-    private static IEnumerable<FaderOptions> FindFaders(FaderOptions[] faders, FourBitNumber channel, SevenBitNumber controlNumber) =>
+    private static IEnumerable<FaderOptions> FindFaders(FaderOptions[] faders, int channel, int controlNumber) =>
         faders.Where(fader =>
             fader.Type.Equals("CC", StringComparison.OrdinalIgnoreCase) &&
             (fader.Channel < 0 || fader.Channel == channel) &&
             fader.Control == controlNumber);
 
-    private static IEnumerable<FaderOptions> FindPitchBendFaders(FaderOptions[] faders, FourBitNumber channel) =>
+    private static IEnumerable<FaderOptions> FindPitchBendFaders(FaderOptions[] faders, int channel) =>
         faders.Where(fader =>
             fader.Type.Equals("PitchBend", StringComparison.OrdinalIgnoreCase) &&
             (fader.Channel < 0 || fader.Channel == channel));
 
-    private static IEnumerable<NoteTriggerOptions> FindTriggers(AppConfig config, FourBitNumber channel, SevenBitNumber noteNumber) =>
+    private static IEnumerable<NoteTriggerOptions> FindTriggers(AppConfig config, int channel, int noteNumber) =>
         config.NoteTriggers.Where(trigger =>
             trigger.Type.Equals("Note", StringComparison.OrdinalIgnoreCase) &&
             (trigger.Channel < 0 || trigger.Channel == channel) &&
             trigger.Note == noteNumber);
 
-    private static IEnumerable<NoteTriggerOptions> FindCcTriggers(AppConfig config, FourBitNumber channel, SevenBitNumber controlNumber) =>
+    private static IEnumerable<NoteTriggerOptions> FindCcTriggers(AppConfig config, int channel, int controlNumber) =>
         config.NoteTriggers.Where(trigger =>
             trigger.Type.Equals("CC", StringComparison.OrdinalIgnoreCase) &&
             (trigger.Channel < 0 || trigger.Channel == channel) &&
