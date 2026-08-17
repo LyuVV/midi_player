@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:MidiPlayer.Models"
+             xmlns:viewModels="clr-namespace:MidiPlayer.ViewModels"
+             x:Class="MidiPlayer.SettingsPage"
+             x:DataType="viewModels:SettingsViewModel"
+             x:Name="SettingsRoot"
+             Title="Settings">
+
+    <ContentPage.Resources>
+        <x:Array x:Key="FaderTypes" Type="{x:Type x:String}">
+            <x:String>CC</x:String>
+            <x:String>PitchBend</x:String>
+        </x:Array>
+        <x:Array x:Key="Actions" Type="{x:Type x:String}">
+            <x:String>Toggle</x:String>
+            <x:String>Play</x:String>
+            <x:String>Stop</x:String>
+            <x:String>Hold</x:String>
+        </x:Array>
+        <x:Array x:Key="TriggerTypes" Type="{x:Type x:String}">
+            <x:String>Note</x:String>
+            <x:String>CC</x:String>
+        </x:Array>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <Label
+                Text="Settings"
+                FontSize="26"
+                FontAttributes="Bold"
+                SemanticProperties.HeadingLevel="Level1" />
+
+            <Label
+                Text="Changes are applied immediately when you press 'Save and Apply'. Switch profiles to load different track/MIDI setups."
+                FontSize="12"
+                TextColor="Gray" />
+
+            <Label Text="Profiles" FontAttributes="Bold" />
+            <Border
+                Stroke="LightGray"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                Padding="14">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Picker
+                            Grid.Column="0"
+                            ItemsSource="{Binding ProfileNames}"
+                            SelectedItem="{Binding ActiveProfile}"
+                            Title="Select profile" />
+                        <Button Grid.Column="1"
+                            Text="Delete"
+                            Clicked="OnDeleteProfileClicked" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Entry
+                            Grid.Column="0"
+                            x:Name="NewProfileEntry"
+                            Placeholder="New profile name"
+                            Text="{Binding NewProfileName}" />
+                        <Button Grid.Column="1"
+                            Text="Create"
+                            Clicked="OnCreateProfileClicked" />
+                    </Grid>
+                    <Label
+                        Text="Selecting a profile loads it and discards unsaved edits. 'Create' saves the current edits as a new profile."
+                        FontSize="11"
+                        TextColor="Gray" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Tracks" FontAttributes="Bold" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Tracks}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:TrackOptions">
+                        <Border
+                            Stroke="LightGray"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                                <Entry
+                                    Grid.Row="0" Grid.Column="0"
+                                    Placeholder="Id"
+                                    Text="{Binding Id}" />
+                                <Entry
+                                    Grid.Row="0" Grid.Column="1"
+                                    Placeholder="Name"
+                                    Text="{Binding Name}" />
+                                <Button Grid.Row="0" Grid.Column="2"
+                                    Text="&#x2715;"
+                                    FontSize="12"
+                                    Clicked="OnRemoveTrackClicked" />
+                                <Entry
+                                    Grid.Row="1" Grid.Column="0"
+                                    Placeholder="File path"
+                                    Text="{Binding File}" />
+                                <Button
+                                    Grid.Row="1" Grid.Column="1"
+                                    Text="Browse"
+                                    FontSize="12"
+                                    Clicked="OnBrowseTrackClicked" />
+                                <HorizontalStackLayout Grid.Row="2" Grid.Column="0" Spacing="8">
+                                    <Label Text="Loop" FontSize="12" VerticalOptions="Center" />
+                                    <Switch IsToggled="{Binding Loop}" VerticalOptions="Center" />
+                                    <Label Text="Default vol" FontSize="12" VerticalOptions="Center" />
+                                    <Entry
+                                        Text="{Binding DefaultVolume}"
+                                        Keyboard="Numeric"
+                                        WidthRequest="70"
+                                        VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Button Text="Add Track" Clicked="OnAddTrackClicked" />
+
+            <Label Text="Faders (track volume)" FontAttributes="Bold" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Faders}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:FaderOptions">
+                        <Border
+                            Stroke="LightGray"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                                <Picker
+                                    Grid.Row="0" Grid.Column="0"
+                                    ItemsSource="{StaticResource FaderTypes}"
+                                    SelectedItem="{Binding Type}" />
+                                <Entry
+                                    Grid.Row="0" Grid.Column="1"
+                                    Placeholder="Channel (-1 = any)"
+                                    Text="{Binding Channel}"
+                                    Keyboard="Numeric"
+                                    WidthRequest="110" />
+                                <Button Grid.Row="0" Grid.Column="2"
+                                    Text="&#x2715;"
+                                    FontSize="12"
+                                    Clicked="OnRemoveFaderClicked" />
+                                <Entry
+                                    Grid.Row="1" Grid.Column="0"
+                                    Placeholder="CC number"
+                                    Text="{Binding Control}"
+                                    Keyboard="Numeric" />
+                                <Picker
+                                    Grid.Row="1" Grid.Column="1"
+                                    ItemsSource="{Binding BindingContext.TrackIds, Source={RelativeSource AncestorType={x:Type ContentPage}}}"
+                                    SelectedItem="{Binding TrackId}"
+                                    Title="Select track" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Button Text="Add Fader" Clicked="OnAddFaderClicked" />
+
+            <Label Text="Master Faders (global volume)" FontAttributes="Bold" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding MasterFaders}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:FaderOptions">
+                        <Border
+                            Stroke="LightGray"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                                <Picker
+                                    Grid.Row="0" Grid.Column="0"
+                                    ItemsSource="{StaticResource FaderTypes}"
+                                    SelectedItem="{Binding Type}" />
+                                <Entry
+                                    Grid.Row="0" Grid.Column="1"
+                                    Placeholder="Channel (-1 = any)"
+                                    Text="{Binding Channel}"
+                                    Keyboard="Numeric"
+                                    WidthRequest="110" />
+                                <Button Grid.Row="0" Grid.Column="2"
+                                    Text="&#x2715;"
+                                    FontSize="12"
+                                    Clicked="OnRemoveMasterFaderClicked" />
+                                <Entry
+                                    Grid.Row="1" Grid.Column="0"
+                                    Placeholder="CC number (if CC)"
+                                    Text="{Binding Control}"
+                                    Keyboard="Numeric" />
+                                <Entry
+                                    Grid.Row="1" Grid.Column="1"
+                                    Placeholder="Min vol (0-1)"
+                                    Text="{Binding MinVolume}"
+                                    Keyboard="Numeric"
+                                    WidthRequest="110" />
+                                <Entry
+                                    Grid.Row="1" Grid.Column="2"
+                                    Placeholder="Max vol (0-1)"
+                                    Text="{Binding MaxVolume}"
+                                    Keyboard="Numeric"
+                                    WidthRequest="110" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Button Text="Add Master Fader" Clicked="OnAddMasterFaderClicked" />
+
+            <Label Text="Note Triggers (buttons)" FontAttributes="Bold" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding NoteTriggers}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:NoteTriggerOptions">
+                        <Border
+                            Stroke="LightGray"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                                <Picker
+                                    Grid.Row="0" Grid.Column="0"
+                                    ItemsSource="{StaticResource TriggerTypes}"
+                                    SelectedItem="{Binding Type}"
+                                    WidthRequest="90" />
+                                <Entry
+                                    Grid.Row="0" Grid.Column="1"
+                                    Placeholder="Channel (-1 = any)"
+                                    Text="{Binding Channel}"
+                                    Keyboard="Numeric"
+                                    WidthRequest="110" />
+                                <Button Grid.Row="0" Grid.Column="2"
+                                    Text="&#x2715;"
+                                    FontSize="12"
+                                    Clicked="OnRemoveNoteTriggerClicked" />
+                                <Entry
+                                    Grid.Row="1" Grid.Column="0"
+                                    Placeholder="Note number"
+                                    Text="{Binding Note}"
+                                    Keyboard="Numeric">
+                                    <Entry.Triggers>
+                                        <DataTrigger TargetType="Entry" Binding="{Binding Type}" Value="CC">
+                                            <Setter Property="IsVisible" Value="False" />
+                                        </DataTrigger>
+                                    </Entry.Triggers>
+                                </Entry>
+                                <Entry
+                                    Grid.Row="1" Grid.Column="0"
+                                    Placeholder="CC number"
+                                    Text="{Binding Control}"
+                                    Keyboard="Numeric">
+                                    <Entry.Triggers>
+                                        <DataTrigger TargetType="Entry" Binding="{Binding Type}" Value="Note">
+                                            <Setter Property="IsVisible" Value="False" />
+                                        </DataTrigger>
+                                    </Entry.Triggers>
+                                </Entry>
+                                <Picker
+                                    Grid.Row="1" Grid.Column="1"
+                                    ItemsSource="{Binding BindingContext.TrackIds, Source={RelativeSource AncestorType={x:Type ContentPage}}}"
+                                    SelectedItem="{Binding TrackId}"
+                                    Title="Select track" />
+                                <Picker
+                                    Grid.Row="1" Grid.Column="2"
+                                    ItemsSource="{StaticResource Actions}"
+                                    SelectedItem="{Binding Action}"
+                                    WidthRequest="110" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Button Text="Add Note Trigger" Clicked="OnAddNoteTriggerClicked" />
+
+            <Button Text="Save and Apply"
+                Clicked="OnSaveClicked"
+                BackgroundColor="#512BD4"
+                TextColor="White" />
+
+            <Label
+                Text="{Binding StatusText}"
+                FontSize="12"
+                TextColor="Gray" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
