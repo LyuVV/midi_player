@@ -23,7 +23,7 @@ jobs:
         run: dotnet workload install maui
 
       - name: Build Windows
-        run: dotnet build src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0 -c Debug -r win-x64
+        run: dotnet build src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0 -c Debug
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
