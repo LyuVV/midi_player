@@ -16,6 +16,7 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
     private readonly ILogger<MainPageViewModel> _logger;
     private string? _selectedDevice;
     private bool _isConnected;
+    private bool _initialized;
     private string _statusText = "Connect a MIDI device to start.";
     private bool _statusIsError;
     private double _masterVolume = 1.0;
@@ -119,6 +120,12 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
 
     public async Task InitializeAsync()
     {
+        if (_initialized)
+        {
+            RefreshDevices();
+            return;
+        }
+
         try
         {
             await EnsureBluetoothPermissionAsync();
@@ -131,6 +138,7 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
             RefreshDevices();
             StatusText = $"Ready. {Tracks.Count} track(s) configured, {DeviceNames.Count} MIDI device(s) found.";
             StartLevelMeter();
+            _initialized = true;
         }
         catch (Exception ex)
         {
