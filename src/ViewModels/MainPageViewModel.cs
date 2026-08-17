@@ -172,7 +172,7 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
             _ => MainThread.BeginInvokeOnMainThread(UpdateLevelMeter),
             null,
             TimeSpan.FromMilliseconds(100),
-            TimeSpan.FromMilliseconds(50));
+            TimeSpan.FromMilliseconds(100));
     }
 
     private void UpdateLevelMeter()
@@ -287,15 +287,16 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnFaderValueChanged(object? sender, FaderValueChangedEventArgs e)
     {
+        var track = FindTrack(e.TrackId);
+        if (track is null)
+            return;
+
+        var fader = _configFaders.FirstOrDefault(f => f.TrackId == e.TrackId);
+        var volume = fader is null ? e.Value : fader.MinVolume + e.Value * (fader.MaxVolume - fader.MinVolume);
+        _playerController.SetVolume(e.TrackId, volume);
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
-            var track = FindTrack(e.TrackId);
-            if (track is null)
-                return;
-
-            var fader = _configFaders.FirstOrDefault(f => f.TrackId == e.TrackId);
-            var volume = fader is null ? e.Value : fader.MinVolume + e.Value * (fader.MaxVolume - fader.MinVolume);
-            _playerController.SetVolume(e.TrackId, volume);
             track.Volume = volume;
             track.IsPlaying = _playerController.Tracks[e.TrackId].Player.IsPlaying;
         });
@@ -307,13 +308,11 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnMasterFaderValueChanged(object? sender, MasterFaderValueChangedEventArgs e)
     {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            var masterFader = _configMasterFaders.FirstOrDefault();
-            var value = masterFader is null ? e.Value : masterFader.MinVolume + e.Value * (masterFader.MaxVolume - masterFader.MinVolume);
-            _playerController.SetMasterVolume(value);
-            MasterVolume = _playerController.MasterVolume;
-        });
+        var masterFader = _configMasterFaders.FirstOrDefault();
+        var value = masterFader is null ? e.Value : masterFader.MinVolume + e.Value * (masterFader.MaxVolume - masterFader.MinVolume);
+        _playerController.SetMasterVolume(value);
+
+        MainThread.BeginInvokeOnMainThread(() => MasterVolume = _playerController.MasterVolume);
     }
 
     private void OnNoteTriggered(object? sender, NoteTriggeredEventArgs e)
