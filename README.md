@@ -4,140 +4,153 @@ Cross-platform (Windows, Android) audio player for MIDI controllers, built with
 .NET 10 and .NET MAUI.
 
 Press an on-screen button (or a MIDI note button) to play an audio track, and
-move a MIDI fader (Control Change message) to adjust that track's volume.
+move a MIDI fader (Control Change or Pitch Bend message) to adjust that track's
+volume. Several tracks can play at the same time.
 
 ## Features
 
-- MIDI input via [DryWetMidi](https://github.com/melanchall/drywetmidi)
-  (Windows WinMM / Android MIDI API)
+- MIDI input on Windows (WinMM via [DryWetMidi](https://github.com/melanchall/drywetmidi))
+  and Android (USB class-compliant MIDI and BLE MIDI)
 - MIDI device picker with hot-plug refresh
-- Play / Pause / Stop per track; multiple tracks play simultaneously
-- Volume control per track via MIDI faders (CC messages)
-- Optional **master fader** (`MasterFaders`) that scales the volume of all tracks at once
-- Optional MIDI note triggers that play/stop/toggle tracks
-- **Multiple profiles**: named configurations (tracks, faders, triggers) switchable
-  at runtime from the Settings tab; stored under the app data directory
-  (`profiles/*.json`)
-- Track list, volume and configuration are read from `appsettings.json`
-  (no hard-coded strings)
+- Play / Pause / Stop per track, plus on-screen track list
+- Per-track volume faders and an optional master fader
+- MIDI note or CC triggers with `Play`, `Stop`, `Toggle` and `Hold` actions
+- Multiple named profiles (tracks, faders, triggers) switchable at runtime
+- **MIDI Debug tab** — a live, human-readable log of incoming MIDI messages
+- Configuration in `appsettings.json`; no hard-coded MIDI mappings
+
+## MIDI Debug mode
+
+Open the **MIDI Debug** tab, connect a device on the **MIDI Setup** tab, and
+press buttons / move faders. Every message is logged with:
+
+- timestamp, message type and MIDI channel (1-16)
+- note names and numbers, CC numbers and common CC names, program numbers
+- raw value (0-127, or the full 14-bit value for Pitch Bend) and percentage
+- raw MIDI bytes (for example `B0 07 64`) and a hint such as
+  `button pressed`, `fader / knob / slider` or `switch / pedal (on/off)`
+
+Example entry:
+
+```text
+14:32:05.123  NOTE ON / button   ch 01  note C4 (60)  velocity 100/127 (79%)
+                                button pressed  |  raw 90 3C 64
+14:32:06.500  CONTROL CHANGE     ch 01  CC 7 (Channel Volume)  value 64/127 (50%)
+                                fader / knob / slider  |  raw B0 07 40
+```
+
+The log keeps the last 500 lines and provides pause (⏸️/▶️), clear (🗑️),
+copy to clipboard (📋) and auto-scroll controls. Connection errors are shown in
+the log as well. Monitoring is passive — it does not change playback.
 
 ## Requirements
 
-- .NET 10 SDK with workloads: `maui-windows`, `android`
-- Windows: Windows 10 1809+
-- Android: Android 7.0 (API 24)+, MIDI-capable device (USB class-compliant or
-  Bluetooth LE MIDI)
+- .NET 10 SDK with the `maui-windows` and `android` workloads
+- Windows 10 version 1809 (build 17763) or newer
+- Android 6.0 (API 23) or newer with a MIDI-capable device (USB or BLE MIDI)
 
-## Build
+## Build and test
 
 ```bash
 # Windows
-dotnet build -f net10.0-windows10.0.19041.0
+dotnet build src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0 -c Debug
+dotnet run --project src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0
 
-# Android (produces a debug APK)
-dotnet build -f net10.0-android
+# Android (debug APK)
+dotnet build src/MidiPlayer.csproj -f net10.0-android -c Debug
+
+# Unit tests with coverage
+dotnet test tests/MidiPlayer.Tests/MidiPlayer.Tests.csproj --collect:"XPlat Code Coverage"
 ```
 
-Run the Windows app:
-
-```bash
-dotnet run -f net10.0-windows10.0.19041.0
-```
+CI builds both targets on every push to `main` and on pull requests; tagging a
+commit with `v*` creates a GitHub Release with the Windows ZIP and Android APK.
 
 ## Configuration
 
-`Resources/Raw/appsettings.json` defines tracks, faders and note triggers:
+`src/Resources/Raw/appsettings.json` defines tracks, faders and triggers:
 
 ```jsonc
 {
   "Tracks": [
     {
-      "Id": "track1",                 // unique track id
-      "Name": "Demo Track 1",         // shown in the UI
+      "Id": "track1",                   // unique track id
+      "Name": "Demo Track 1",           // shown in the UI
       "File": "Audio/demo_track_1.wav", // path to the audio file (see below)
-      "Loop": false,                  // loop playback
-      "DefaultVolume": 0.8            // volume before any fader move (0..1)
+      "Loop": false,                    // loop playback
+      "DefaultVolume": 0.8              // volume before any fader move (0..1)
     }
   ],
   "Faders": [
     {
       "Type": "PitchBend",  // "CC" (default) or "PitchBend"
-      "Channel": 0,      // MIDI channel (0-15); -1 = any channel
-      "Control": 7,      // CC number (7 = channel volume); ignored for PitchBend
-      "TrackId": "track1",   // which track this fader controls
-      "MinVolume": 0.0,  // optional volume range
+      "Channel": 0,         // MIDI channel 0-15; -1 = any channel
+      "Control": 7,         // CC number (7 = channel volume); ignored for PitchBend
+      "TrackId": "track1",  // which track this fader controls
+      "MinVolume": 0.0,     // optional volume range
       "MaxVolume": 1.0
     }
   ],
   "MasterFaders": [
-    {
-      "Type": "PitchBend",  // controls the overall volume of every track
-      "Channel": 3,
-      "MinVolume": 0.0,
-      "MaxVolume": 1.0
-    }
+    { "Type": "PitchBend", "Channel": 3, "MinVolume": 0.0, "MaxVolume": 1.0 }
   ],
   "NoteTriggers": [
     {
-      "Channel": 0,      // -1 = any channel
-      "Note": 60,        // MIDI note number (60 = middle C)
+      "Type": "Note",   // "Note" (default) or "CC"
+      "Channel": 0,     // 0-15; -1 = any channel
+      "Note": 60,       // note number (60 = middle C); use "Control" for CC
       "TrackId": "track1",
-      "Action": "Toggle" // Play | Stop | Toggle
+      "Action": "Toggle" // Play | Stop | Toggle | Hold
     }
   ]
 }
 ```
 
-Fader `Type` is `"CC"` by default. Use `"PitchBend"` for devices whose sliders
+Fader `Type` defaults to `"CC"`. Use `"PitchBend"` for devices whose sliders
 send pitch bend messages (e.g. USB DJ mixers); the 14-bit value (0-16383) is
-mapped to volume 0-100%.
-
-The `MasterFaders` section lets one fader control the overall volume of every
-track at once.
+mapped to the configured volume range. `MasterFaders` scale every track at once.
 
 ### Audio files
 
-- **Windows**: the app reads files relative to its output folder (or any
-  absolute path). Add your music to `Resources/Raw/Audio/` and rebuild, or drop
-  files next to the executable.
-- **Android**: files in `Resources/Raw/` are packaged into the APK assets and
-  copied to the app cache on first launch. Rebuild the APK after adding files.
+- **Windows**: paths are relative to the app output folder, or absolute. Add
+  files to `src/Resources/Raw/Audio/` and rebuild, or drop them next to the
+  executable.
+- **Android**: files under `Resources/Raw/` are packaged into the APK and
+  copied to the app cache on first launch; rebuild the APK after adding files.
+  Audio files can also be picked from the **Settings** tab.
 
-### Configuration storage and profiles
+### Profiles
 
-The configuration is stored as named profiles under the app data directory
-(`FileSystem.AppDataDirectory/profiles/<name>.json`, plus `active.txt` pointing
-to the active profile). On first launch the shipped `appsettings.json` is seeded
-into the `Default` profile.
-
-Use the **Settings** tab to edit tracks, faders and note triggers, to save
-changes (`Save and Apply`), to switch profiles, to create a new profile from the
-current edits (`Create`) and to delete a profile (`Delete`). The active profile
-file can also be edited manually while the app is closed.
+On first launch, the shipped configuration is seeded into the `Default`
+profile under `FileSystem.AppDataDirectory/profiles/`. Use the **Settings** tab
+to edit tracks, faders and triggers, save with `Save and Apply`, switch
+profiles, create a new profile from the current edits, or delete a profile.
+The active profile is recorded in `profiles/active.txt`.
 
 ### Demo tracks
-
-`tools/generate_demo_tracks.py` generates the three demo WAV files:
 
 ```bash
 python tools/generate_demo_tracks.py
 ```
 
-## How to use
-
-1. Start the app, pick your MIDI device in the dropdown and press **Connect**.
-2. Press a track's **Play** button (or send the configured MIDI note).
-3. Move the configured MIDI fader — the track volume follows it.
-
 ## Project layout
 
+```text
+src/Core/               Platform-independent MIDI message model and formatter
+src/Models/             AppConfig and options classes
+src/Services/           AppConfigLoader, MidiService, PlayerController, audio
+                        and MIDI provider abstractions
+src/Platforms/Windows/  WinMM (DryWetMidi) and WinUI MediaPlayer
+src/Platforms/Android/  Android MIDI (USB/BLE) and MediaPlayer
+src/ViewModels/         Main, Settings and MIDI Debug view models
+src/Resources/Raw/      appsettings.json and audio assets
+tests/                  xUnit tests for the MIDI message formatter
+tools/                  Demo track generator
 ```
-Models/                 AppConfig, TrackOptions, FaderOptions, NoteTriggerOptions
-Services/               AppConfigLoader, MidiService, PlayerController,
-                        IAudioTrackPlayer + factory, TrackPathResolver
-Platforms/Windows/      WinRT MediaPlayer implementation
-Platforms/Android/      Android.Media.MediaPlayer implementation
-ViewModels/             MainPageViewModel, TrackViewModel, RelayCommand
-Resources/Raw/          appsettings.json + audio assets
-tools/                  demo track generator
-```
+
+## License and credits
+
+MIT — see [LICENSE](LICENSE). Third-party notices and bundled font licenses
+are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The application icon and splash artwork were created by the project author.

@@ -1,5 +1,34 @@
+# Build outputs
 bin/
 obj/
-*.user
+publish/
+TestResults/
+*.dll
+*.exe
+*.pdb
+*.cache
+
+# Visual Studio / Rider / VS Code
 .vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# MAUI / mobile artifacts
+*.apk
+*.aab
+*.ipa
+*.appx
+*.msix
+*.appxbundle
+*.msixbundle
 keystore/
+*.jks
+*.keystore
+
+# Logs and OS files
+*.log
+Thumbs.db
+.DS_Store

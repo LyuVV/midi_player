@@ -31,8 +31,10 @@ public static class MauiProgram
 		builder.Services.AddSingleton<PlayerController>();
 		builder.Services.AddSingleton<MainPageViewModel>();
 		builder.Services.AddSingleton<SettingsViewModel>();
+		builder.Services.AddSingleton<MidiDebugViewModel>();
 		builder.Services.AddSingleton<TracksPage>();
 		builder.Services.AddSingleton<MidiSetupPage>();
+		builder.Services.AddSingleton<MidiDebugPage>();
 		builder.Services.AddSingleton<SettingsPage>();
 		builder.Services.AddSingleton<MainTabbedPage>();
 

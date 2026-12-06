@@ -15,9 +15,9 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
 {
     private const string ActionUsbPermission = "com.companyname.midiplayer.USB_PERMISSION";
     private const int BleConnectTimeoutMs = 15000;
-    private static readonly Java.Util.UUID BleMidiServiceUuid = Java.Util.UUID.FromString("03b80e5a-ede8-4b33-a751-6ce34ec4c700");
-    private static readonly Java.Util.UUID BleMidiCharacteristicUuid = Java.Util.UUID.FromString("7772e5db-3868-4112-a1a9-f2669d106bf3");
-    private static readonly Java.Util.UUID ClientCharacteristicConfigUuid = Java.Util.UUID.FromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static readonly Java.Util.UUID BleMidiServiceUuid = Java.Util.UUID.FromString("03b80e5a-ede8-4b33-a751-6ce34ec4c700")!;
+    private static readonly Java.Util.UUID BleMidiCharacteristicUuid = Java.Util.UUID.FromString("7772e5db-3868-4112-a1a9-f2669d106bf3")!;
+    private static readonly Java.Util.UUID ClientCharacteristicConfigUuid = Java.Util.UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
 
     private readonly ILogger<AndroidMidiInputProvider> _logger;
     private readonly MidiManager? _manager;
@@ -64,7 +64,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
 
         try
         {
-            names.AddRange(_manager?.GetDevices()?.Select(GetDeviceName) ?? []);
+            names.AddRange(_manager?.GetDevices()?.Select(GetDeviceName).OfType<string>() ?? []);
         }
         catch (Exception ex)
         {
@@ -81,8 +81,8 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
                 names.AddRange(bonded
                     .Where(d => d.Type is BluetoothDeviceType.Le or BluetoothDeviceType.Dual or BluetoothDeviceType.Unknown)
                     .Select(d => d.Name)
-                    .Where(n => !string.IsNullOrWhiteSpace(n))
-                    ?? []);
+                    .OfType<string>()
+                    .Where(n => !string.IsNullOrWhiteSpace(n)));
             }
         }
         catch (Exception ex)
@@ -154,6 +154,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
     {
         var completion = _bleConnectCompletion;
         _bleConnectCompletion = null;
+        ErrorOccurred?.Invoke(this, ex.Message);
         completion?.TrySetException(ex);
     }
 
@@ -161,6 +162,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
     {
         var completion = _bleConnectCompletion;
         _bleConnectCompletion = null;
+        ErrorOccurred?.Invoke(this, "BLE MIDI device disconnected.");
         completion?.TrySetException(new InvalidOperationException("BLE device disconnected."));
         if (_bleGatt is not null)
         {
@@ -186,7 +188,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
 
         var context = global::Android.App.Application.Context;
         var usbManager = (UsbManager?)context.GetSystemService(Context.UsbService);
-        var usbDevice = info.Properties.GetParcelable(MidiDeviceInfo.PropertyUsbDevice) as UsbDevice;
+        var usbDevice = info.Properties?.GetParcelable(MidiDeviceInfo.PropertyUsbDevice) as UsbDevice;
         if (usbManager is null || usbDevice is null || usbManager.HasPermission(usbDevice))
             return Task.CompletedTask;
 
@@ -205,9 +207,14 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
         var completion = _usbPermissionCompletion;
         _usbPermissionCompletion = null;
         if (granted)
+        {
             completion?.TrySetResult();
+        }
         else
+        {
+            ErrorOccurred?.Invoke(this, "USB permission was denied.");
             completion?.TrySetException(new UnauthorizedAccessException("USB permission was denied."));
+        }
     }
 
     public void Disconnect()
@@ -284,28 +291,30 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
         if (device is null)
         {
             _logger.LogError("Failed to open MIDI device");
+            ErrorOccurred?.Invoke(this, "Failed to open MIDI device. Check Bluetooth pairing and permissions.");
             completion?.TrySetException(new InvalidOperationException("Failed to open MIDI device. Check Bluetooth pairing and permissions."));
             return;
         }
 
         try
         {
-            if (device.Info.OutputPortCount < 1)
+            if ((device.Info?.OutputPortCount ?? 0) < 1)
             {
                 device.Close();
                 throw new InvalidOperationException("MIDI device has no output ports.");
             }
 
-            var port = device.OpenOutputPort(0);
+            var port = device.OpenOutputPort(0)!;
             port.Connect(_portReceiver);
             _device = device;
             _port = port;
-            _logger.LogInformation("Connected to MIDI device '{Name}'", GetDeviceName(device.Info));
+            _logger.LogInformation("Connected to MIDI device '{Name}'", GetDeviceName(device.Info!));
             completion?.TrySetResult();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to open MIDI output port");
+            ErrorOccurred?.Invoke(this, ex.Message);
             completion?.TrySetException(ex);
         }
     }
@@ -365,7 +374,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
     {
         if (_pendingDevice?.Id == info.Id)
             _pendingDevice = null;
-        if (_device?.Info.Id == info.Id)
+        if (_device?.Info?.Id == info.Id)
             Disconnect();
         DeviceListChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -373,9 +382,9 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
     private static string GetDeviceName(MidiDeviceInfo info)
     {
         var properties = info.Properties;
-        var name = properties.GetString(MidiDeviceInfo.PropertyName);
+        var name = properties?.GetString(MidiDeviceInfo.PropertyName) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(name))
-            name = $"{properties.GetString(MidiDeviceInfo.PropertyManufacturer)} {properties.GetString(MidiDeviceInfo.PropertyProduct)}".Trim();
+            name = $"{properties?.GetString(MidiDeviceInfo.PropertyManufacturer)} {properties?.GetString(MidiDeviceInfo.PropertyProduct)}".Trim();
         return string.IsNullOrWhiteSpace(name) ? $"MIDI device {info.Id}" : name;
     }
 
@@ -409,9 +418,17 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
 
         public DeviceCallback(AndroidMidiInputProvider owner) => _owner = owner;
 
-        public override void OnDeviceAdded(MidiDeviceInfo info) => _owner.OnDeviceAdded(info);
+        public override void OnDeviceAdded(MidiDeviceInfo? info)
+        {
+            if (info is not null)
+                _owner.OnDeviceAdded(info);
+        }
 
-        public override void OnDeviceRemoved(MidiDeviceInfo info) => _owner.OnDeviceRemoved(info);
+        public override void OnDeviceRemoved(MidiDeviceInfo? info)
+        {
+            if (info is not null)
+                _owner.OnDeviceRemoved(info);
+        }
     }
 
     private sealed class BleGattCallback : BluetoothGattCallback
@@ -420,16 +437,22 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
 
         public BleGattCallback(AndroidMidiInputProvider owner) => _owner = owner;
 
-        public override void OnConnectionStateChange(BluetoothGatt gatt, GattStatus status, ProfileState newState)
+        public override void OnConnectionStateChange(BluetoothGatt? gatt, GattStatus status, ProfileState newState)
         {
+            if (gatt is null)
+                return;
+
             if (newState == ProfileState.Connected)
                 gatt.DiscoverServices();
             else if (newState == ProfileState.Disconnected && status != GattStatus.Success)
                 _owner.OnBleDisconnected();
         }
 
-        public override void OnServicesDiscovered(BluetoothGatt gatt, GattStatus status)
+        public override void OnServicesDiscovered(BluetoothGatt? gatt, GattStatus status)
         {
+            if (gatt is null)
+                return;
+
             if (status != GattStatus.Success)
             {
                 _owner.OnBleFailed(new InvalidOperationException($"GATT service discovery failed: {status}"));
@@ -448,7 +471,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
             var cccd = characteristic.GetDescriptor(ClientCharacteristicConfigUuid);
             if (cccd is not null)
             {
-                cccd.SetValue(BluetoothGattDescriptor.EnableNotificationValue.ToArray());
+                cccd.SetValue(BluetoothGattDescriptor.EnableNotificationValue?.ToArray() ?? []);
                 gatt.WriteDescriptor(cccd);
             }
             else
@@ -457,7 +480,7 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
             }
         }
 
-        public override void OnDescriptorWrite(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, GattStatus status)
+        public override void OnDescriptorWrite(BluetoothGatt? gatt, BluetoothGattDescriptor? descriptor, GattStatus status)
         {
             if (status == GattStatus.Success)
                 _owner.OnBleReady();
@@ -466,9 +489,9 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
         }
 
 #pragma warning disable CS0672
-        public override void OnCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic)
+        public override void OnCharacteristicChanged(BluetoothGatt? gatt, BluetoothGattCharacteristic? characteristic)
         {
-            var value = characteristic.GetValue();
+            var value = characteristic?.GetValue();
             if (value is not null)
                 _owner.OnBleMidiData(value, 0, value.Length);
         }

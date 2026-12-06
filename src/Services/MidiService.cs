@@ -24,7 +24,7 @@ public sealed class MidiService : IDisposable
 
     public event EventHandler<MasterFaderValueChangedEventArgs>? MasterFaderValueChanged;
 
-    public event EventHandler<string>? MidiEventObserved;
+    public event EventHandler<MidiActivity>? ActivityObserved;
 
     public event EventHandler? DeviceListChanged;
 
@@ -56,7 +56,7 @@ public sealed class MidiService : IDisposable
     private void OnErrorOccurred(object? sender, string message)
     {
         _logger.LogError("MIDI device error: {Message}", message);
-        MidiEventObserved?.Invoke(this, message);
+        ActivityObserved?.Invoke(this, MidiActivity.ForError(message));
     }
 
     private void OnDeviceListChanged(object? sender, EventArgs e) =>
@@ -65,9 +65,9 @@ public sealed class MidiService : IDisposable
     private void OnMessageReceived(object? sender, MidiMessage message)
     {
         var config = _config;
-        var description = DescribeMessage(message);
-        MidiEventObserved?.Invoke(this, description);
-        _logger.LogDebug("MIDI in: {Description}", description);
+        var activity = MidiActivity.ForMessage(message);
+        ActivityObserved?.Invoke(this, activity);
+        _logger.LogDebug("MIDI in: {Description}", MidiMessageFormatter.DescribeShort(activity));
 
         if (config is null)
             return;
@@ -106,18 +106,6 @@ public sealed class MidiService : IDisposable
                 break;
         }
     }
-
-    private static string DescribeMessage(MidiMessage message) =>
-        message.Kind switch
-        {
-            MidiMessageKind.ControlChange => $"CC {message.Value1} ch {message.Channel} val {message.Value2}",
-            MidiMessageKind.NoteOn when message.Value2 > 0 => $"NoteOn {message.Value1} ch {message.Channel} vel {message.Value2}",
-            MidiMessageKind.NoteOn => $"NoteOff {message.Value1} ch {message.Channel}",
-            MidiMessageKind.NoteOff => $"NoteOff {message.Value1} ch {message.Channel}",
-            MidiMessageKind.ProgramChange => $"ProgramChange {message.Value1} ch {message.Channel}",
-            MidiMessageKind.PitchBend => $"PitchBend ch {message.Channel} val {message.Value1}",
-            _ => message.Kind.ToString(),
-        };
 
     private static IEnumerable<FaderOptions> FindFaders(FaderOptions[] faders, int channel, int controlNumber) =>
         faders.Where(fader =>

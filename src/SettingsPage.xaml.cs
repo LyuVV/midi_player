@@ -37,8 +37,8 @@ public partial class SettingsPage : ContentPage
                 PickerTitle = "Select audio file",
                 FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
                 {
-                    [DevicePlatform.Android] = ["*/*"],
-                    [DevicePlatform.WinUI] = [".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".wma"],
+                    [DevicePlatform.Android] = (string[])["*/*"],
+                    [DevicePlatform.WinUI] = (string[])[".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".wma"],
                 }),
             });
             if (result is null)

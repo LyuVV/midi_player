@@ -39,7 +39,7 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
         _midiService.FaderValueChanged += OnFaderValueChanged;
         _midiService.NoteTriggered += OnNoteTriggered;
         _midiService.MasterFaderValueChanged += OnMasterFaderValueChanged;
-        _midiService.MidiEventObserved += OnMidiEventObserved;
+        _midiService.ActivityObserved += OnActivityObserved;
 
         _midiService.DeviceListChanged += OnDeviceListChanged;
     }
@@ -216,7 +216,7 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
         _midiService.FaderValueChanged -= OnFaderValueChanged;
         _midiService.NoteTriggered -= OnNoteTriggered;
         _midiService.MasterFaderValueChanged -= OnMasterFaderValueChanged;
-        _midiService.MidiEventObserved -= OnMidiEventObserved;
+        _midiService.ActivityObserved -= OnActivityObserved;
         _midiService.DeviceListChanged -= OnDeviceListChanged;
         _midiService.Dispose();
         _playerController.Dispose();
@@ -282,8 +282,17 @@ public sealed class MainPageViewModel : INotifyPropertyChanged, IDisposable
         FindTrack(trackId)?.IsPlaying = _playerController.Tracks[trackId].Player.IsPlaying;
     }
 
-    private void OnMidiEventObserved(object? sender, string description) =>
-        MainThread.BeginInvokeOnMainThread(() => SetInfo($"MIDI: {description}"));
+    private void OnActivityObserved(object? sender, MidiActivity activity)
+    {
+        var text = $"MIDI: {MidiMessageFormatter.DescribeShort(activity)}";
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (activity.IsError)
+                SetError(text);
+            else
+                SetInfo(text);
+        });
+    }
 
     private void OnFaderValueChanged(object? sender, FaderValueChangedEventArgs e)
     {
