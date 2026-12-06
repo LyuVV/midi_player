@@ -82,6 +82,8 @@ public static class MidiMessageFormatter
     {
         if (activity.IsError)
             return $"Error: {activity.Error}";
+        if (activity.IsInfo)
+            return activity.Info!;
 
         var message = activity.Message!;
         return message.Kind switch
@@ -105,6 +107,8 @@ public static class MidiMessageFormatter
         var timestamp = activity.Timestamp.ToString("HH:mm:ss.fff");
         if (activity.IsError)
             return $"{timestamp}  ERROR             {Trim(activity.Error!)}";
+        if (activity.IsInfo)
+            return $"{timestamp}  INFO              {Trim(activity.Info!)}";
 
         var message = activity.Message!;
         var (type, detail, hint) = DescribeMessage(message);

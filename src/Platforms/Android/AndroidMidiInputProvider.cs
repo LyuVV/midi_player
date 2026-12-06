@@ -14,7 +14,7 @@ namespace MidiPlayer.Platforms.Android;
 public sealed class AndroidMidiInputProvider : IMidiInputProvider
 {
     private const string ActionUsbPermission = "com.companyname.midiplayer.USB_PERMISSION";
-    private const int BleConnectTimeoutMs = 15000;
+    private const int BleConnectTimeoutMs = 30000;
     private static readonly Java.Util.UUID BleMidiServiceUuid = Java.Util.UUID.FromString("03b80e5a-ede8-4b33-a751-6ce34ec4c700")!;
     private static readonly Java.Util.UUID BleMidiCharacteristicUuid = Java.Util.UUID.FromString("7772e5db-3868-4112-a1a9-f2669d106bf3")!;
     private static readonly Java.Util.UUID ClientCharacteristicConfigUuid = Java.Util.UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
@@ -137,7 +137,9 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
             _bleGatt?.Close();
             _bleGatt = null;
             _bleConnectCompletion = null;
-            throw new InvalidOperationException("BLE MIDI connection failed or timed out. Check that the device is on and in DAW or User mode (Shift + Left/Right).");
+            const string message = "BLE MIDI connection timed out. Check that the device is on, in MIDI/DAW mode and not connected to another host.";
+            ErrorOccurred?.Invoke(this, message);
+            throw new InvalidOperationException(message);
         }
 
         _logger.LogInformation("Connected to BLE MIDI device '{Name}'", device.Name);
@@ -443,9 +445,17 @@ public sealed class AndroidMidiInputProvider : IMidiInputProvider
                 return;
 
             if (newState == ProfileState.Connected)
+            {
                 gatt.DiscoverServices();
-            else if (newState == ProfileState.Disconnected && status != GattStatus.Success)
-                _owner.OnBleDisconnected();
+            }
+            else if (newState == ProfileState.Disconnected)
+            {
+                if (status == GattStatus.Success)
+                    _owner.OnBleDisconnected();
+                else
+                    _owner.OnBleFailed(new InvalidOperationException(
+                        $"BLE connection failed with status {status} (0x{(int)status:X2})."));
+            }
         }
 
         public override void OnServicesDiscovered(BluetoothGatt? gatt, GattStatus status)

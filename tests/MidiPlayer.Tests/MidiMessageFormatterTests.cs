@@ -148,6 +148,17 @@ public sealed class MidiMessageFormatterTests
     }
 
     [Fact]
+    public void InfoActivity_IsShownInBothFormats()
+    {
+        var activity = MidiActivity.ForInfo("Connecting to 'FBK25'...");
+
+        Assert.True(activity.IsInfo);
+        Assert.Equal("Connecting to 'FBK25'...", MidiMessageFormatter.DescribeShort(activity));
+        Assert.Contains("INFO", MidiMessageFormatter.DescribeDetailed(activity));
+        Assert.Contains("Connecting to 'FBK25'...", MidiMessageFormatter.DescribeDetailed(activity));
+    }
+
+    [Fact]
     public void LongErrorText_IsTruncated()
     {
         var activity = new MidiActivity(Timestamp, null, new string('x', 600));

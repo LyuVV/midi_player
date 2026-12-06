@@ -39,11 +39,26 @@ public sealed class MidiService : IDisposable
 
     public async Task ConnectAsync(string deviceName)
     {
-        await _midiInputProvider.ConnectAsync(deviceName);
-        _logger.LogInformation("Connected to MIDI input device '{Name}'", deviceName);
+        ActivityObserved?.Invoke(this, MidiActivity.ForInfo($"Connecting to '{deviceName}'..."));
+        try
+        {
+            await _midiInputProvider.ConnectAsync(deviceName);
+            _logger.LogInformation("Connected to MIDI input device '{Name}'", deviceName);
+            ActivityObserved?.Invoke(this, MidiActivity.ForInfo($"Connected to '{deviceName}'."));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to connect to MIDI input device '{Name}'", deviceName);
+            ActivityObserved?.Invoke(this, MidiActivity.ForError($"Connection to '{deviceName}' failed: {ex.Message}"));
+            throw;
+        }
     }
 
-    public void Disconnect() => _midiInputProvider.Disconnect();
+    public void Disconnect()
+    {
+        _midiInputProvider.Disconnect();
+        ActivityObserved?.Invoke(this, MidiActivity.ForInfo("Disconnected from MIDI device."));
+    }
 
     public void Dispose()
     {

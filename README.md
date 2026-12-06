@@ -40,8 +40,16 @@ Example entry:
 ```
 
 The log keeps the last 500 lines and provides pause (⏸️/▶️), clear (🗑️),
-copy to clipboard (📋) and auto-scroll controls. Connection errors are shown in
-the log as well. Monitoring is passive — it does not change playback.
+copy to clipboard (📋) and auto-scroll controls. Connection attempts and
+failures (including Android BLE GATT status) are shown in the log as well.
+Monitoring is passive — it does not change playback.
+
+If a BLE connection fails with `status 133 (0x85)`, the controller is usually
+already connected to another host (for example over USB to a PC) or is not in
+its MIDI/BLE mode. Disconnect it from the PC, enable MIDI/DAW mode on the
+controller, remove and re-pair the Bluetooth bond if needed, then connect again
+from the **MIDI Setup** tab. Messages appear in the debug log only while the
+device is connected.
 
 ## Requirements
 

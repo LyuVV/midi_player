@@ -6,6 +6,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows startup crash: the MIDI Debug flush timer no longer starts before the
+  MAUI main thread is available.
+- BLE diagnostics: connection attempts and failures (including GATT status) are
+  now shown in the debug log; BLE connection timeout increased to 30 s.
+
 ### Added
 
 - MIDI Debug tab: a passive monitor that shows each incoming message as text

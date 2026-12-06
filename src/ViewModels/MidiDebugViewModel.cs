@@ -16,7 +16,8 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
     private readonly MidiService _midiService;
     private readonly MainPageViewModel _mainViewModel;
     private readonly ConcurrentQueue<MidiLogEntry> _pending = new();
-    private readonly System.Threading.Timer _flushTimer;
+    private readonly object _timerLock = new();
+    private System.Threading.Timer? _flushTimer;
 
     private bool _isMonitoring = true;
     private bool _autoScroll = true;
@@ -37,11 +38,6 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
         ClearCommand = new RelayCommand(Clear);
         CopyCommand = new RelayCommand(() => _ = CopyAsync());
 
-        _flushTimer = new System.Threading.Timer(
-            _ => MainThread.BeginInvokeOnMainThread(Flush),
-            null,
-            FlushInterval,
-            FlushInterval);
     }
 
     public ObservableCollection<MidiLogEntry> Lines { get; } = [];
@@ -109,6 +105,35 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
             Interlocked.Increment(ref _totalMessages);
 
         _pending.Enqueue(new MidiLogEntry(MidiMessageFormatter.DescribeDetailed(activity), activity.IsError));
+        StartFlushTimer();
+    }
+
+    private void StartFlushTimer()
+    {
+        if (_flushTimer is not null)
+            return;
+
+        lock (_timerLock)
+        {
+            if (_flushTimer is not null)
+                return;
+
+            _flushTimer = new System.Threading.Timer(
+                _ =>
+                {
+                    try
+                    {
+                        MainThread.BeginInvokeOnMainThread(Flush);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // The app window is not ready yet or is already closing.
+                    }
+                },
+                null,
+                FlushInterval,
+                FlushInterval);
+        }
     }
 
     private void OnMainViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -182,7 +207,8 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
 
     public void Dispose()
     {
-        _flushTimer.Dispose();
+        _flushTimer?.Dispose();
+        _flushTimer = null;
         _midiService.ActivityObserved -= OnActivityObserved;
         _mainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
     }
