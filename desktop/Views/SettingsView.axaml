@@ -14,6 +14,8 @@
                 <Button Grid.Column="2" Content="Create" Command="{Binding CreateProfileCommand}" />
                 <Button Grid.Column="3" Content="Delete" Command="{Binding DeleteProfileCommand}" />
             </Grid>
+            <TextBlock Text="Channels are 0-based: 0 = MIDI channel 1, -1 = any channel. SMC-Mixer sends CC 7 / CC 41 / Pitch Bend on channel 0 and buttons on CC 20-22."
+                       TextWrapping="Wrap" Foreground="#9CA3AF" FontSize="11" />
             <Button Content="Open profiles folder" Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left" />
         </StackPanel>
 

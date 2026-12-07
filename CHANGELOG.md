@@ -24,6 +24,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Volume now responds to both the UI sliders and MIDI faders: the slider is
+  wired to `PlayerController.SetVolume` and the shipped profile uses 0-based
+  MIDI channels matching SMC-Mixer (CC 7 / CC 41 / Pitch Bend).
+- Playback can be restarted after pause/stop/end without an app restart; the
+  WASAPI player rewinds at the end and recreates its output after Stop.
 - Windows startup crash: the MIDI Debug flush timer no longer starts before the
   MAUI main thread is available.
 - BLE diagnostics: connection attempts and failures (including GATT status) are

@@ -37,6 +37,7 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
             {
                 Volume = (float)_volumeValue,
             };
+            _disposed = false;
         }
     }
 
@@ -47,15 +48,15 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
             if (_reader is null || _volume is null)
                 throw new InvalidOperationException("Load must be called before Play.");
 
+            if (_reader.Position >= _reader.Length - 1)
+                _reader.Position = 0;
+
             if (_output is null)
             {
                 _output = new WasapiOut();
                 _output.Init(_volume);
                 _output.PlaybackStopped += OnPlaybackStopped;
             }
-
-            if (_loop && _reader.Position >= _reader.Length)
-                _reader.Position = 0;
 
             _manualStop = false;
             _output.Play();
@@ -79,12 +80,9 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
     {
         lock (_gate)
         {
-            if (_output is null)
-                return;
-
             _manualStop = true;
-            _output.Stop();
             _isPlaying = false;
+            DisposeOutput();
         }
     }
 
@@ -124,14 +122,17 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
     {
         lock (_gate)
         {
-            if (_disposed || _manualStop || !_loop || _reader is null || _output is null)
+            if (_disposed || _output is null)
+                return;
+
+            if (_manualStop || !_loop || _reader is null)
             {
                 _isPlaying = false;
+                DisposeOutput();
                 return;
             }
 
             _reader.Position = 0;
-            _manualStop = false;
             _output.Play();
             _isPlaying = true;
         }
@@ -146,15 +147,19 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
         }
     }
 
+    private void DisposeOutput()
+    {
+        if (_output is null)
+            return;
+
+        _output.PlaybackStopped -= OnPlaybackStopped;
+        _output.Dispose();
+        _output = null;
+    }
+
     private void DisposeCore()
     {
-        if (_output is not null)
-        {
-            _output.PlaybackStopped -= OnPlaybackStopped;
-            _output.Dispose();
-            _output = null;
-        }
-
+        DisposeOutput();
         _volume = null;
         _reader?.Dispose();
         _reader = null;

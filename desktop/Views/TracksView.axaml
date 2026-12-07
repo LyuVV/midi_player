@@ -24,7 +24,7 @@
                                     Command="{Binding ToggleCommand}"
                                     ToolTip.Tip="Play / pause" />
                             <Slider Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                                    Minimum="0" Maximum="1" Value="{Binding Volume}" />
+                                    Minimum="0" Maximum="1" Value="{Binding SliderVolume, Mode=TwoWay}" />
                             <TextBlock Grid.Row="1" Grid.Column="2"
                                        Text="{Binding IsPlaying}"
                                        VerticalAlignment="Center"

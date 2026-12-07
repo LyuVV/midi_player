@@ -162,7 +162,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (var track in config.Tracks)
         {
             if (_playerController.Tracks.TryGetValue(track.Id, out var state))
-                Tracks.Add(new TrackViewModel(track.Id, track.Name, state.BaseVolume, () => TogglePlay(track.Id)));
+                Tracks.Add(new TrackViewModel(
+                    track.Id,
+                    track.Name,
+                    state.BaseVolume,
+                    volume => _playerController.SetVolume(track.Id, volume),
+                    () => TogglePlay(track.Id)));
         }
     }
 

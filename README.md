@@ -102,6 +102,12 @@ by both apps (`schemaVersion: 1`):
 Fader `Type` defaults to `CC`; `PitchBend` maps the 14-bit value 0-16383 to the
 configured volume range. Triggers support `Play`, `Stop`, `Toggle`, `Hold`.
 
+**Channels are 0-based**: `0` means MIDI channel 1, `-1` means any channel.
+The shipped profile is tuned for the SMC-Mixer: CC 7 → track 1, CC 41 → track 2,
+Pitch Bend → track 3, CC 20/21/22 → track buttons. If your controller sends
+different codes, use the MIDI Debug tab to find them and edit the JSON in the
+Settings tab.
+
 Profiles are stored in the app data directory under `profiles/<name>.json`;
 `active.txt` selects the active one. Settings can be edited as JSON in the
 desktop app, or as a separate Android implementation.
