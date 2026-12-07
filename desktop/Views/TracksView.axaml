@@ -19,10 +19,7 @@
                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                         <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
-                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="●" Foreground="#BB86FC" IsVisible="{Binding IsSelected}" />
-                                <TextBlock Text="{Binding VolumeText}" />
-                            </StackPanel>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VolumeText}" VerticalAlignment="Center" />
                             <Button Grid.Row="0" Grid.Column="2"
                                     Content="▶/⏸"
                                     Command="{Binding ToggleCommand}"

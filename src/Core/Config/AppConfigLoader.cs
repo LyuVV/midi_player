@@ -204,10 +204,7 @@ public sealed class AppConfigLoader
             trigger.Action = ConfigTextNormalizer.Normalize(trigger.Action);
         }
         foreach (var scrollFader in config.ScrollFaders)
-        {
             scrollFader.Type = ConfigTextNormalizer.Normalize(scrollFader.Type);
-            scrollFader.Action = ConfigTextNormalizer.Normalize(scrollFader.Action);
-        }
     }
 
     private static void Validate(AppConfig config)

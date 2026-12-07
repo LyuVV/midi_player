@@ -46,8 +46,8 @@ be created, switched, deleted, exported to the clipboard and reset to the
 shipped defaults. Every Settings section is an expander and its collapsed state
 is saved in the profile.
 
-Track-scroll faders map a CC button or Pitch Bend step to selecting the next or
-previous track; the selected track is marked in the Tracks tab.
+Track seek faders map a CC or Pitch Bend value to the playback position of a
+chosen track (0-100%), so a controller fader scrubs each track independently.
 
 ## MIDI Debug mode
 

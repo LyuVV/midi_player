@@ -22,7 +22,7 @@ public sealed class ScrollFaderOptions
     public string Type { get; set; } = "CC";
     public int Channel { get; set; } = -1;
     public int Control { get; set; }
-    public string Action { get; set; } = "Next"; // Next | Previous
+    public string TrackId { get; set; } = "";
 }
 
 public sealed class TrackOptions

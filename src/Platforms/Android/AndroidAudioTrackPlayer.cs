@@ -33,6 +33,8 @@ public sealed class AndroidAudioTrackPlayer : IAudioTrackPlayer
         _player.SeekTo(0);
     }
 
+    public void SetPosition(TimeSpan position) => _player.SeekTo((int)position.TotalMilliseconds);
+
     public void Restart()
     {
         _player.SeekTo(0);

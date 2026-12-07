@@ -97,6 +97,16 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
         Play();
     }
 
+    public void SetPosition(TimeSpan position)
+    {
+        lock (_gate)
+        {
+            if (_reader is null)
+                return;
+            _reader.Position = Math.Clamp(position.Ticks, 0, Math.Max(0, _reader.Length));
+        }
+    }
+
     public double Volume
     {
         get { lock (_gate) return _volumeValue; }

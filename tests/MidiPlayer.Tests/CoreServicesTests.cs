@@ -147,6 +147,8 @@ public sealed class CoreServicesTests
 
         controller.Play("t");
         Assert.True(players[0].IsPlaying);
+        controller.SetPosition("t", TimeSpan.FromSeconds(2));
+        Assert.Equal(TimeSpan.FromSeconds(2), players[0].PositionValue);
         controller.StopAll();
         Assert.False(players[0].IsPlaying);
     }
@@ -154,13 +156,15 @@ public sealed class CoreServicesTests
     private sealed class FakePlayer : IAudioTrackPlayer
     {
         public bool IsPlaying { get; private set; }
-        public TimeSpan Position => TimeSpan.Zero;
+        public TimeSpan PositionValue { get; private set; }
+        public TimeSpan Position => PositionValue;
         public double Volume { get; set; } = 1.0;
         public void Load(string filePath) { }
         public void Play() => IsPlaying = true;
         public void Pause() => IsPlaying = false;
         public void Stop() => IsPlaying = false;
         public void Restart() => IsPlaying = true;
+        public void SetPosition(TimeSpan position) => PositionValue = position;
         public void SetLoop(bool loop) { }
         public void Dispose() { }
     }

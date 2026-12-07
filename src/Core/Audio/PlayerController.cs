@@ -119,6 +119,20 @@ public sealed class PlayerController : IDisposable
     public TimeSpan GetPosition(string trackId) =>
         _tracks.TryGetValue(trackId, out var state) ? state.Player.Position : TimeSpan.Zero;
 
+    public void SetPosition(string trackId, TimeSpan position)
+    {
+        if (!TryGetState(trackId, out var state))
+            return;
+
+        var duration = state.Envelope is null
+            ? TimeSpan.Zero
+            : TimeSpan.FromSeconds(state.Envelope.Samples.Count * state.Envelope.WindowSeconds);
+        var target = duration > TimeSpan.Zero
+            ? TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, duration.Ticks))
+            : position;
+        state.Player.SetPosition(target);
+    }
+
     public TimeSpan GetDuration(string trackId) =>
         _tracks.TryGetValue(trackId, out var state) && state.Envelope is not null
             ? TimeSpan.FromSeconds(state.Envelope.Samples.Count * state.Envelope.WindowSeconds)

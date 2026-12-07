@@ -164,9 +164,9 @@
                     </StackPanel>
                 </Expander>
 
-                <Expander Header="Track scroll faders (jog / next / previous)" IsExpanded="{Binding ScrollFadersExpanded}">
+                <Expander Header="Track seek faders (scrub playback)" IsExpanded="{Binding ScrollFadersExpanded}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="A configured CC button or Pitch Bend step selects the next/previous track."
+                        <TextBlock Text="A configured CC or Pitch Bend fader scrubs the selected track's playback position (0-100%)."
                                    TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
                         <ItemsControl ItemsSource="{Binding ScrollFaders}">
                             <ItemsControl.ItemTemplate>
@@ -176,8 +176,8 @@
                                             <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
                                                       SelectedItem="{Binding Type, Mode=TwoWay}" />
                                             <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
-                                            <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.DataContext.ScrollActions}"
-                                                      SelectedItem="{Binding Action, Mode=TwoWay}" />
+                                            <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.DataContext.TrackIds}"
+                                                      SelectedItem="{Binding TrackId, Mode=TwoWay}" />
                                             <Button Grid.Column="3" Content="✖"
                                                     Command="{Binding #Root.DataContext.RemoveScrollFaderCommand}"
                                                     CommandParameter="{Binding .}" />
@@ -186,7 +186,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button Content="Add scroll fader" Command="{Binding AddScrollFaderCommand}" HorizontalAlignment="Left" />
+                        <Button Content="Add seek fader" Command="{Binding AddScrollFaderCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
                 </Expander>
 

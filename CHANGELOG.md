@@ -33,7 +33,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the clipboard and reset to the shipped defaults. All sections are expandable
   and their state is saved in the profile.
 - Tracks tab shows a per-track RMS waveform with playback position.
-- Track-scroll faders (CC/Pitch Bend) select the next/previous track.
+- Track seek faders (CC/Pitch Bend) scrub the playback position of a chosen
+  track independently. New tracks always appear in the UI with a progress bar
+  even before their audio file is loaded.
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

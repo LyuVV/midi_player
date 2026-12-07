@@ -52,7 +52,13 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         AddTriggerCommand = new RelayCommand(() =>
             NoteTriggers.Add(new NoteTriggerOptions { Type = "Note", Channel = 0, Note = 60, Action = "Toggle" }));
         AddScrollFaderCommand = new RelayCommand(() =>
-            ScrollFaders.Add(new ScrollFaderOptions { Type = "CC", Channel = 0, Control = 0, Action = "Next" }));
+            ScrollFaders.Add(new ScrollFaderOptions
+            {
+                Type = "CC",
+                Channel = 0,
+                Control = 0,
+                TrackId = Tracks.FirstOrDefault()?.Id ?? "",
+            }));
 
         RemoveTrackCommand = new ParameterRelayCommand(parameter =>
         {
@@ -93,7 +99,6 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public string[] FaderTypes { get; } = ["CC", "PitchBend"];
     public string[] TriggerTypes { get; } = ["Note", "CC"];
     public string[] Actions { get; } = ["Toggle", "Play", "Stop", "Hold"];
-    public string[] ScrollActions { get; } = ["Next", "Previous"];
 
     private readonly Dictionary<string, bool> _expandedSections = new(StringComparer.Ordinal);
 
@@ -265,7 +270,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     private void AddTrack()
     {
-        Tracks.Add(new TrackOptions { Id = $"track{Tracks.Count + 1}", Name = "New Track", File = "Audio/track.wav" });
+        Tracks.Add(new TrackOptions
+        {
+            Id = $"track{Tracks.Count + 1}",
+            Name = "New Track",
+            File = Tracks.FirstOrDefault()?.File ?? "Audio/demo_track_1.wav",
+        });
         RefreshTrackIds();
     }
 

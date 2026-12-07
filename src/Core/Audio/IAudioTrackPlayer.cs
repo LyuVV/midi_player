@@ -16,6 +16,8 @@ public interface IAudioTrackPlayer : IDisposable
 
     void Restart();
 
+    void SetPosition(TimeSpan position);
+
     double Volume { get; set; }
 
     void SetLoop(bool loop);

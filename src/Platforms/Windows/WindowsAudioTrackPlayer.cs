@@ -27,6 +27,8 @@ public sealed class WindowsAudioTrackPlayer : IAudioTrackPlayer
         _player.Position = TimeSpan.Zero;
     }
 
+    public void SetPosition(TimeSpan position) => _player.Position = position;
+
     public void Restart()
     {
         _player.Position = TimeSpan.Zero;
