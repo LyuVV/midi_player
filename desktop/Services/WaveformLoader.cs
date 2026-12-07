@@ -8,6 +8,19 @@ public static class WaveformLoader
     private const int BarCount = 200;
     private const double WindowSeconds = 0.1;
 
+    public static TimeSpan GetDuration(string filePath)
+    {
+        try
+        {
+            using var reader = new AudioFileReader(filePath);
+            return reader.TotalTime;
+        }
+        catch
+        {
+            return TimeSpan.Zero;
+        }
+    }
+
     public static double[] Load(string filePath)
     {
         try

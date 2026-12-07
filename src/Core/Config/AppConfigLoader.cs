@@ -212,8 +212,8 @@ public sealed class AppConfigLoader
             scrollFader.Type = ConfigTextNormalizer.Normalize(scrollFader.Type);
             if (scrollFader.Channel < -1 || scrollFader.Channel > 15)
                 scrollFader.Channel = -1;
-            if (scrollFader.Speed <= 0.0 || scrollFader.Speed > 1.0)
-                scrollFader.Speed = 0.25;
+            if (scrollFader.Speed <= 0.0 || scrollFader.Speed > 5.0)
+                scrollFader.Speed = 1.0;
         }
     }
 

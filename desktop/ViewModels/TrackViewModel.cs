@@ -106,7 +106,17 @@ public sealed class TrackViewModel : INotifyPropertyChanged
         }
     }
 
+    public TimeSpan? PendingPosition { get; private set; }
+
     public void SetPosition(double fraction) => PositionFraction = Math.Clamp(fraction, 0.0, 1.0);
+
+    public void SetPendingPosition(TimeSpan position, double fraction)
+    {
+        PendingPosition = position;
+        SetPosition(fraction);
+    }
+
+    public void ClearPendingPosition() => PendingPosition = null;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

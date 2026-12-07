@@ -46,12 +46,13 @@ be created, switched, deleted, exported to the clipboard and reset to the
 shipped defaults. Every Settings section is an expander and its collapsed state
 is saved in the profile.
 
-Track seek faders scrub playback **relative to the current position** and do
-not stop or restart the track. CC values produce a relative move; a 0→127 jog
-step moves forward and 127→0 moves backward. Each fader has a `Speed` multiplier
-(0.01–1): `1` means a full-range sweep, `0.1` is fine/slow seeking. Use
-`Control` for CC faders and channel `0-15` (or `-1` for any); invalid channels
-are normalized on load.
+Track seek faders work with rotary encoders: they use the **direction and tick
+rate** of CC/Pitch Bend changes, not the absolute value. A base step of 1% of
+the track is scaled by the fader's `Speed` (default `1`) and by how fast the
+encoder is turned, so slow turns are fine and fast turns jump further. Seeking
+works while playing, while paused and before the track has been started —
+playback then begins from the scrubbed position. Use `Control` for CC faders and
+channel `0-15` (or `-1` for any); invalid channels are normalized on load.
 
 In Settings, picking or typing an audio file updates the track path and fills
 the Name with the file name without extension; the Name remains editable and

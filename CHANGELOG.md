@@ -48,8 +48,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   edits refresh the Settings fields immediately.
 - Debug tab has a Test button that injects synthetic MIDI events (including
   seek-fader values); the Tracks tab shows the last seek result.
-- Each track seek fader has a configurable `Speed` multiplier (default 0.25)
-  to avoid abrupt jumps; missing/invalid values are normalized on load.
+- Track seek faders now interpret input as encoder ticks: direction and change
+  rate drive a small relative step instead of the absolute value. Seeking works
+  before playback and while paused; playback starts from the scrubbed position.
+- Each seek fader has a `Speed` multiplier (default 1) for step size; invalid
+  values are normalized on load.
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

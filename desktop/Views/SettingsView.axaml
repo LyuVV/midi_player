@@ -166,7 +166,7 @@
 
                 <Expander Header="Track seek faders (scrub playback)" IsExpanded="{Binding ScrollFadersExpanded}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="A configured CC or Pitch Bend fader scrubs the selected track's playback position. Speed scales the movement: 1 = full range, 0.1 = fine/slow."
+                        <TextBlock Text="Encoder input: direction and tick rate are used, not the absolute value. Speed scales each step (base 1% of track). Faster ticks seek faster; playback is not stopped."
                                    TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
                         <ItemsControl ItemsSource="{Binding ScrollFaders}">
                             <ItemsControl.ItemTemplate>

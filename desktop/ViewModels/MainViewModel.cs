@@ -14,6 +14,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly MidiService _midiService;
     private readonly PlayerController _playerController;
     private readonly AppConfigLoader _configLoader;
+    private readonly IAppEnvironment _environment;
     private readonly ILogger<MainViewModel> _logger;
     private string? _selectedDevice;
     private bool _isConnected;
@@ -26,16 +27,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private FaderOptions[] _configFaders = [];
     private FaderOptions[] _configMasterFaders = [];
     private ScrollFaderOptions[] _configScrollFaders = [];
+    private TrackOptions[] _configTracks = [];
 
     public MainViewModel(
         MidiService midiService,
         PlayerController playerController,
         AppConfigLoader configLoader,
+        IAppEnvironment environment,
         ILogger<MainViewModel> logger)
     {
         _midiService = midiService;
         _playerController = playerController;
         _configLoader = configLoader;
+        _environment = environment;
         _logger = logger;
 
         ToggleConnectCommand = new RelayCommand(() => _ = ToggleConnectAsync());
@@ -161,6 +165,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _configFaders = config.Faders;
         _configMasterFaders = config.MasterFaders;
         _configScrollFaders = config.ScrollFaders;
+        _configTracks = config.Tracks;
         _midiService.Configure(config);
 
         Tracks.Clear();
@@ -264,6 +269,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             RefreshDevices();
         });
 
+    private void ApplyPendingPosition(string trackId)
+    {
+        var track = Tracks.FirstOrDefault(t => t.Id == trackId);
+        if (track?.PendingPosition is not TimeSpan pending)
+            return;
+
+        _playerController.SetPosition(trackId, pending);
+        track.ClearPendingPosition();
+    }
+
     private void TogglePlay(string trackId)
     {
         if (!IsConnected)
@@ -272,6 +287,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
+        ApplyPendingPosition(trackId);
         _playerController.TogglePlay(trackId);
         var track = Tracks.FirstOrDefault(t => t.Id == trackId);
         if (track is not null)
@@ -291,7 +307,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
-    private readonly Dictionary<string, int> _lastSeekValues = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Value, long Ticks)> _lastSeekStates = new(StringComparer.Ordinal);
+
+    private string? ResolveAudioPath(string file)
+    {
+        if (File.Exists(file))
+            return Path.GetFullPath(file);
+
+        var relative = file.Replace('/', Path.DirectorySeparatorChar);
+        var basePath = Path.Combine(_environment.BaseDirectory, relative);
+        if (File.Exists(basePath))
+            return basePath;
+
+        var cached = Path.Combine(_environment.AppDataDirectory, "cache", relative);
+        return File.Exists(cached) ? cached : null;
+    }
 
     private void HandleScrollFaders(MidiActivity activity)
     {
@@ -299,6 +329,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (activity.IsError || message is null)
             return;
 
+        var now = DateTime.UtcNow.Ticks;
         foreach (var fader in _configScrollFaders)
         {
             if (fader.Channel >= 0 && fader.Channel != message.Channel)
@@ -312,51 +343,83 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
             var value = isPitchBend ? message.Value1 : message.Value2;
             var key = $"{fader.Type}:{fader.Channel}:{fader.Control}:{fader.TrackId}";
-            _lastSeekValues.TryGetValue(key, out var previous);
-            _lastSeekValues[key] = value;
+            _lastSeekStates.TryGetValue(key, out var last);
+            _lastSeekStates[key] = (value, now);
 
-            double deltaFraction;
+            // Encoder: direction and tick rate matter, the absolute value does not.
+            int direction;
+            double magnitude;
             if (isPitchBend)
             {
-                deltaFraction = (value - previous) / 16383.0;
+                var diff = value - last.Value;
+                direction = Math.Sign(diff);
+                magnitude = Math.Abs(diff) / 16383.0;
             }
-            else if (previous <= 0 && value >= 100)
+            else if (last.Value == 0 && value > 0)
             {
-                deltaFraction = 0.02; // jog wheel forwards
+                direction = 1;
+                magnitude = 1.0;
             }
-            else if (previous >= 100 && value <= 0)
+            else if (last.Value > 0 && value == 0)
             {
-                deltaFraction = -0.02; // jog wheel backwards
+                direction = -1;
+                magnitude = 1.0;
             }
             else
             {
-                deltaFraction = (value - previous) / 127.0;
+                var diff = value - last.Value;
+                direction = Math.Sign(diff);
+                magnitude = Math.Abs(diff) / 127.0;
             }
 
-            deltaFraction = Math.Clamp(deltaFraction * fader.Speed, -1.0, 1.0);
-            if (Math.Abs(deltaFraction) < 0.00001)
+            if (direction == 0)
+                continue;
+
+            var elapsedMs = last.Ticks == 0 ? 200.0 : Math.Max(10.0, (now - last.Ticks) / (double)TimeSpan.TicksPerMillisecond);
+            var velocity = Math.Clamp(200.0 / elapsedMs, 0.25, 6.0);
+            var step = Math.Clamp(0.01 * fader.Speed * velocity * magnitude * direction, -0.05, 0.05);
+            if (Math.Abs(step) < 0.0000001)
                 continue;
 
             var duration = _playerController.GetDuration(fader.TrackId);
             if (duration <= TimeSpan.Zero)
+            {
+                var configured = _configTracks.FirstOrDefault(t => t.Id == fader.TrackId);
+                if (configured is not null)
+                {
+                    var path = ResolveAudioPath(configured.File);
+                    if (path is not null)
+                        duration = WaveformLoader.GetDuration(path);
+                }
+            }
+            if (duration <= TimeSpan.Zero)
                 continue;
 
-            var current = _playerController.GetPosition(fader.TrackId);
-            var target = TimeSpan.FromTicks(current.Ticks + (long)(duration.Ticks * deltaFraction));
-            _playerController.SetPosition(fader.TrackId, target);
+            var track = Tracks.FirstOrDefault(t => t.Id == fader.TrackId);
+            var hasPlayer = _playerController.Tracks.ContainsKey(fader.TrackId);
+            var current = hasPlayer
+                ? _playerController.GetPosition(fader.TrackId)
+                : track?.PendingPosition ?? TimeSpan.Zero;
+            var targetTicks = Math.Clamp(current.Ticks + (long)(duration.Ticks * step), 0, duration.Ticks);
+            var target = TimeSpan.FromTicks(targetTicks);
+            var fraction = (double)targetTicks / duration.Ticks;
+
+            if (hasPlayer)
+                _playerController.SetPosition(fader.TrackId, target);
+            else
+                track?.SetPendingPosition(target, fraction);
+            if (hasPlayer)
+                track?.SetPosition(fraction);
 
             _logger.LogInformation(
-                "Seek fader: {TrackId} {Delta:+0.0;-0.0;0.0}% -> {Position}",
-                fader.TrackId, deltaFraction * 100.0, target);
-            var seekText = $"Seek: {fader.TrackId} {deltaFraction * 100.0:+0.0;-0.0;0.0}% -> {target:mm\\:ss}";
+                "Encoder seek {TrackId}: dir={Dir} speed={Speed:0.000} velocity={Velocity:0.0} -> {Position}",
+                fader.TrackId, direction, fader.Speed, velocity, target);
+            var seekText = $"Seek: {fader.TrackId} {(direction > 0 ? "+" : "-")}{Math.Abs(step) * 100:0.00}% -> {target:mm\\:ss}";
             Dispatcher.UIThread.Post(() =>
             {
                 LastSeekText = seekText;
                 OnPropertyChanged(nameof(LastSeekText));
             });
-
-            var track = Tracks.FirstOrDefault(t => t.Id == fader.TrackId);
-            track?.SetPosition(duration.Ticks > 0 ? (double)target.Ticks / duration.Ticks : 0.0);
         }
     }
 
@@ -394,6 +457,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void ApplyTrigger(NoteTriggerOptions trigger, bool pressed)
     {
+        ApplyPendingPosition(trigger.TrackId);
         switch (trigger.Action.ToUpperInvariant())
         {
             case "HOLD":
