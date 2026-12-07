@@ -75,7 +75,8 @@ public sealed class WaveformBar : Control
 
         _dragging = false;
         e.Pointer.Capture(null);
-        SeekFromPointer(e.GetPosition(this).X);
+        if (SeekCommand?.CanExecute(-1.0) == true)
+            SeekCommand.Execute(-1.0);
     }
 
     private void SeekFromPointer(double x)

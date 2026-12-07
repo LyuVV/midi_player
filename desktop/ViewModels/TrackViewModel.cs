@@ -28,7 +28,17 @@ public sealed class TrackViewModel : INotifyPropertyChanged
         Waveform = waveform;
         Buttons = new ObservableCollection<TrackButtonViewModel>(buttons);
         _setVolume = setVolume;
-        SeekCommand = new ParameterRelayCommand(parameter => seek(Convert.ToDouble(parameter)));
+        SeekCommand = new ParameterRelayCommand(parameter =>
+        {
+            var value = Convert.ToDouble(parameter);
+            if (value < 0)
+            {
+                IsScrubbing = false;
+                return;
+            }
+            IsScrubbing = true;
+            seek(value);
+        });
     }
 
     public string Id { get; }
@@ -111,6 +121,8 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     }
 
     public TimeSpan? PendingPosition { get; private set; }
+
+    public bool IsScrubbing { get; private set; }
 
     public void SetPosition(double fraction) => PositionFraction = Math.Clamp(fraction, 0.0, 1.0);
 

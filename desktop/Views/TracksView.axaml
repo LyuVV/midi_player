@@ -14,7 +14,8 @@
             <TextBlock Text="{Binding LastSeekText}" FontSize="12" Foreground="#BB86FC" />
         </StackPanel>
 
-        <ItemsControl Grid.Row="2" ItemsSource="{Binding Tracks}" Background="Transparent">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Tracks}" Background="Transparent">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TrackViewModel">
                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
@@ -52,6 +53,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </ScrollViewer>
 
         <StackPanel Grid.Row="3" Spacing="6">
             <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="#9CA3AF" />

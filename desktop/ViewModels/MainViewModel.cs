@@ -217,6 +217,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
         foreach (var track in Tracks)
         {
+            if (track.IsScrubbing)
+                continue;
             var duration = _playerController.GetDuration(track.Id).TotalSeconds;
             var position = _playerController.GetPosition(track.Id).TotalSeconds;
             track.SetPosition(duration > 0.0 ? position / duration : 0.0);
