@@ -119,6 +119,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string MasterLevelText { get; private set; } = "-∞ dB";
 
+    public string LastSeekText { get; private set; } = "Seek: waiting for fader";
+
     public RelayCommand ToggleConnectCommand { get; }
 
     public RelayCommand StopAllCommand { get; }
@@ -345,6 +347,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _logger.LogInformation(
                 "Seek fader: {TrackId} {Delta:+0.0;-0.0;0.0}% -> {Position}",
                 fader.TrackId, deltaFraction * 100.0, target);
+            var seekText = $"Seek: {fader.TrackId} {deltaFraction * 100.0:+0.0;-0.0;0.0}% -> {target:mm\\:ss}";
+            Dispatcher.UIThread.Post(() =>
+            {
+                LastSeekText = seekText;
+                OnPropertyChanged(nameof(LastSeekText));
+            });
 
             var track = Tracks.FirstOrDefault(t => t.Id == fader.TrackId);
             track?.SetPosition(duration.Ticks > 0 ? (double)target.Ticks / duration.Ticks : 0.0);

@@ -16,6 +16,7 @@
             <Button Content="{Binding MonitorButtonText}" Command="{Binding ToggleMonitoringCommand}" ToolTip.Tip="Pause / resume monitoring" />
             <Button Content="🗑" Command="{Binding ClearCommand}" ToolTip.Tip="Clear log" />
             <Button Content="📋" Command="{Binding CopyCommand}" ToolTip.Tip="Copy log to clipboard" />
+            <Button Content="Test" Command="{Binding TestCommand}" ToolTip.Tip="Inject synthetic MIDI events" />
             <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
         </StackPanel>
 

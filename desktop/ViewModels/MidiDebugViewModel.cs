@@ -48,6 +48,7 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
         ToggleMonitoringCommand = new RelayCommand(() => IsMonitoring = !IsMonitoring);
         ClearCommand = new RelayCommand(Clear);
         CopyCommand = new RelayCommand(() => _ = CopyAsync());
+        TestCommand = new RelayCommand(InjectTestEvents);
     }
 
     public ObservableCollection<MidiLogEntry> Lines { get; } = [];
@@ -99,6 +100,18 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ClearCommand { get; }
 
     public ICommand CopyCommand { get; }
+    public ICommand TestCommand { get; }
+
+    private void InjectTestEvents()
+    {
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.NoteOn, 0, 60, 127));
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.ControlChange, 0, 7, 100));
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.ControlChange, 0, 1, 0));
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.ControlChange, 0, 1, 127));
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.ControlChange, 0, 1, 64));
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.PitchBend, 0, 12000, 0));
+        _midiService.InjectTestMessage(new MidiMessage(MidiMessageKind.NoteOff, 0, 60, 0));
+    }
 
     public event EventHandler? ScrollToEndRequested;
 

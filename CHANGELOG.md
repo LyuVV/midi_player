@@ -44,6 +44,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   formats, not only WAV.
 - All triggers configured for a track are shown as separate buttons in the
   Tracks tab.
+- Track model now notifies the UI when Name/File change, so file picks and path
+  edits refresh the Settings fields immediately.
+- Debug tab has a Test button that injects synthetic MIDI events (including
+  seek-fader values); the Tracks tab shows the last seek result.
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

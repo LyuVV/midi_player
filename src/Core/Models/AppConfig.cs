@@ -25,13 +25,48 @@ public sealed class ScrollFaderOptions
     public string TrackId { get; set; } = "";
 }
 
-public sealed class TrackOptions
+public sealed class TrackOptions : INotifyPropertyChanged
 {
-    public string Id { get; set; } = "";
-    public string Name { get; set; } = "";
-    public string File { get; set; } = "";
-    public bool Loop { get; set; }
-    public double DefaultVolume { get; set; } = 1.0;
+    private string _id = "";
+    private string _name = "";
+    private string _file = "";
+    private bool _loop;
+    private double _defaultVolume = 1.0;
+
+    public string Id
+    {
+        get => _id;
+        set { if (_id == value) return; _id = value; OnPropertyChanged(); }
+    }
+
+    public string Name
+    {
+        get => _name;
+        set { if (_name == value) return; _name = value; OnPropertyChanged(); }
+    }
+
+    public string File
+    {
+        get => _file;
+        set { if (_file == value) return; _file = value; OnPropertyChanged(); }
+    }
+
+    public bool Loop
+    {
+        get => _loop;
+        set { if (_loop == value) return; _loop = value; OnPropertyChanged(); }
+    }
+
+    public double DefaultVolume
+    {
+        get => _defaultVolume;
+        set { if (Math.Abs(_defaultVolume - value) < 0.00001) return; _defaultVolume = value; OnPropertyChanged(); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? name = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 public sealed class FaderOptions : INotifyPropertyChanged

@@ -52,9 +52,11 @@ step moves forward and 127→0 moves backward. Use `Control` for CC faders and
 channel `0-15` (or `-1` for any); invalid channels are normalized on load.
 
 In Settings, picking or typing an audio file updates the track path and fills
-the Name with the file name without extension; the Name remains editable. All
-tracks show a waveform, including MP3 files, and every configured trigger is
-shown as its own button on the track.
+the Name with the file name without extension; the Name remains editable and
+the fields refresh immediately. All tracks show a waveform, including MP3
+files, and every configured trigger is shown as its own button on the track.
+The Tracks tab shows the last seek result. The MIDI Debug tab has a Test button
+that injects synthetic messages for verification without hardware.
 
 ## MIDI Debug mode
 

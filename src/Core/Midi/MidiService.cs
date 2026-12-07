@@ -54,6 +54,10 @@ public sealed class MidiService : IDisposable
         }
     }
 
+    /// <summary>Publishes a synthetic message for diagnostics (used by the debug tab).</summary>
+    public void InjectTestMessage(MidiMessage message) =>
+        ActivityObserved?.Invoke(this, MidiActivity.ForMessage(message));
+
     public void Disconnect()
     {
         _midiInputProvider.Disconnect();

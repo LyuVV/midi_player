@@ -11,6 +11,7 @@
             <TextBlock Text="{Binding MasterVolumeText}" FontSize="13" />
             <ProgressBar Height="10" Minimum="0" Maximum="1" Value="{Binding MasterLevelFraction}" />
             <TextBlock Text="{Binding MasterLevelText}" FontSize="12" />
+            <TextBlock Text="{Binding LastSeekText}" FontSize="12" Foreground="#BB86FC" />
         </StackPanel>
 
         <ListBox Grid.Row="2" ItemsSource="{Binding Tracks}" Background="Transparent">
