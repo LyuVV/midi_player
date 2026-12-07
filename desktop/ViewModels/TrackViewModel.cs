@@ -19,7 +19,8 @@ public sealed class TrackViewModel : INotifyPropertyChanged
         double volume,
         double[] waveform,
         IEnumerable<TrackButtonViewModel> buttons,
-        Action<double> setVolume)
+        Action<double> setVolume,
+        Action<double> seek)
     {
         Id = id;
         Name = name;
@@ -27,6 +28,7 @@ public sealed class TrackViewModel : INotifyPropertyChanged
         Waveform = waveform;
         Buttons = new ObservableCollection<TrackButtonViewModel>(buttons);
         _setVolume = setVolume;
+        SeekCommand = new ParameterRelayCommand(parameter => seek(Convert.ToDouble(parameter)));
     }
 
     public string Id { get; }
@@ -79,6 +81,8 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     public string VolumeText => $"{_volume * 100:F0}%";
 
     public ObservableCollection<TrackButtonViewModel> Buttons { get; }
+
+    public ICommand SeekCommand { get; }
 
     public double[] Waveform { get; }
 

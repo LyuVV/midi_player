@@ -172,15 +172,18 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:ScrollFaderOptions">
                                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <Grid ColumnDefinitions="*,*,*,*,*,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="*,*,*,*,*,Auto,Auto" ColumnSpacing="6">
                                             <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
                                                       SelectedItem="{Binding Type, Mode=TwoWay}" />
                                             <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (0-15, -1 any)" />
                                             <TextBox Grid.Column="2" Text="{Binding Control}" PlaceholderText="CC number" />
                                             <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.DataContext.TrackIds}"
                                                       SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            <TextBox Grid.Column="4" Text="{Binding Speed}" PlaceholderText="Speed 0.01-1" />
-                                            <Button Grid.Column="5" Content="✖"
+                                            <TextBox Grid.Column="4" Text="{Binding Speed}" PlaceholderText="Speed" />
+                                            <Button Grid.Column="5" Content="Learn"
+                                                    Command="{Binding #Root.DataContext.LearnSeekFaderCommand}"
+                                                    CommandParameter="{Binding .}" />
+                                            <Button Grid.Column="6" Content="✖"
                                                     Command="{Binding #Root.DataContext.RemoveScrollFaderCommand}"
                                                     CommandParameter="{Binding .}" />
                                         </Grid>

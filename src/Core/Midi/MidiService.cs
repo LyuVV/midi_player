@@ -30,6 +30,8 @@ public sealed class MidiService : IDisposable
 
     public bool IsConnected => _midiInputProvider.IsConnected;
 
+    public MidiMessage? LastMessage { get; private set; }
+
     public void Configure(AppConfig config)
     {
         _config = config;
@@ -85,6 +87,7 @@ public sealed class MidiService : IDisposable
     {
         var config = _config;
         var activity = MidiActivity.ForMessage(message);
+        LastMessage = message;
         ActivityObserved?.Invoke(this, activity);
         _logger.LogDebug("MIDI in: {Description}", MidiMessageFormatter.DescribeShort(activity));
 

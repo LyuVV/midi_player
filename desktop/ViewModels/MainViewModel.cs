@@ -189,7 +189,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 state?.BaseVolume ?? Math.Clamp(track.DefaultVolume, 0.0, 1.0),
                 waveform,
                 buttons,
-                volume => _playerController.SetVolume(track.Id, volume)));
+                volume => _playerController.SetVolume(track.Id, volume),
+                fraction => SeekTrack(track.Id, fraction)));
         }
     }
 
@@ -268,6 +269,36 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             IsConnected = _midiService.IsConnected;
             RefreshDevices();
         });
+
+    private void SeekTrack(string trackId, double fraction)
+    {
+        var duration = _playerController.GetDuration(trackId);
+        if (duration <= TimeSpan.Zero)
+        {
+            var configured = _configTracks.FirstOrDefault(t => t.Id == trackId);
+            if (configured is not null)
+            {
+                var path = ResolveAudioPath(configured.File);
+                if (path is not null)
+                    duration = WaveformLoader.GetDuration(path);
+            }
+        }
+        if (duration <= TimeSpan.Zero)
+            return;
+
+        var target = TimeSpan.FromTicks((long)(duration.Ticks * Math.Clamp(fraction, 0.0, 1.0)));
+        var track = Tracks.FirstOrDefault(t => t.Id == trackId);
+        var hasPlayer = _playerController.Tracks.ContainsKey(trackId);
+        if (hasPlayer)
+            _playerController.SetPosition(trackId, target);
+        else
+            track?.SetPendingPosition(target, fraction);
+        if (hasPlayer)
+            track?.SetPosition(fraction);
+
+        LastSeekText = $"Seek: {trackId} {fraction * 100:F1}% -> {target:mm\\:ss}";
+        OnPropertyChanged(nameof(LastSeekText));
+    }
 
     private void ApplyPendingPosition(string trackId)
     {

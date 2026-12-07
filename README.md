@@ -54,10 +54,16 @@ works while playing, while paused and before the track has been started —
 playback then begins from the scrubbed position. Use `Control` for CC faders and
 channel `0-15` (or `-1` for any); invalid channels are normalized on load.
 
+The waveform is draggable: click or drag it to scrub a track with the mouse,
+even before playback or while paused. The track list does not highlight items
+on click.
+
 In Settings, picking or typing an audio file updates the track path and fills
 the Name with the file name without extension; the Name remains editable and
 the fields refresh immediately. All tracks show a waveform, including MP3
 files, and every configured trigger is shown as its own button on the track.
+Each seek fader has a **Learn** button: click it, then move the real encoder —
+its CC number and channel are captured automatically.
 The Tracks tab shows the last seek result. The MIDI Debug tab has a Test button
 that injects synthetic messages for verification without hardware.
 

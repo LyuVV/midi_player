@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using MidiPlayer.Models;
 using MidiPlayer.Services;
@@ -16,11 +17,13 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private readonly AppConfigLoader _configLoader;
+    private readonly MidiService _midiService;
     private readonly MainViewModel _mainViewModel;
     private readonly IAppEnvironment _environment;
     private readonly Func<IClipboard?> _clipboardProvider;
     private readonly ILogger<SettingsViewModel> _logger;
     private bool _loading;
+    private ScrollFaderOptions? _learningFader;
     private string _activeProfile = "";
     private string _newProfileName = "";
     private string _editorText = "";
@@ -28,13 +31,16 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public SettingsViewModel(
         AppConfigLoader configLoader,
+        MidiService midiService,
         MainViewModel mainViewModel,
         IAppEnvironment environment,
         Func<IClipboard?> clipboardProvider,
         ILogger<SettingsViewModel> logger)
     {
         _configLoader = configLoader;
+        _midiService = midiService;
         _mainViewModel = mainViewModel;
+        _midiService.ActivityObserved += OnActivityForLearn;
         _environment = environment;
         _clipboardProvider = clipboardProvider;
         _logger = logger;
@@ -84,6 +90,13 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             if (parameter is ScrollFaderOptions fader)
                 ScrollFaders.Remove(fader);
+        });
+        LearnSeekFaderCommand = new ParameterRelayCommand(parameter =>
+        {
+            if (parameter is not ScrollFaderOptions fader)
+                return;
+            _learningFader = fader;
+            StatusText = "Rotate the encoder / move the fader to capture its CC code...";
         });
     }
 
@@ -191,6 +204,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public ICommand RemoveTriggerCommand { get; }
     public ICommand AddScrollFaderCommand { get; }
     public ICommand RemoveScrollFaderCommand { get; }
+    public ICommand LearnSeekFaderCommand { get; }
 
     public async Task LoadAsync()
     {
@@ -322,6 +336,39 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             StatusText = $"Switch failed: {ex.Message}";
             _logger.LogError(ex, "Failed to switch profile");
         }
+    }
+
+    private void OnActivityForLearn(object? sender, MidiActivity activity)
+    {
+        var fader = _learningFader;
+        var message = activity.Message;
+        if (fader is null || activity.IsError || message is null)
+            return;
+
+        if (message.Kind == MidiMessageKind.ControlChange)
+        {
+            fader.Type = "CC";
+            fader.Channel = message.Channel;
+            fader.Control = message.Value1;
+        }
+        else if (message.Kind == MidiMessageKind.PitchBend)
+        {
+            fader.Type = "PitchBend";
+            fader.Channel = message.Channel;
+        }
+        else
+        {
+            return;
+        }
+
+        _learningFader = null;
+        var code = fader.Type == "CC" ? $"CC {fader.Control}" : "Pitch Bend";
+        Dispatcher.UIThread.Post(() =>
+        {
+            StatusText = $"Captured {code} on channel {fader.Channel + 1}.";
+            OnPropertyChanged(nameof(ScrollFaders));
+        });
+        _ = SaveAsync();
     }
 
     private async Task SaveAsync()

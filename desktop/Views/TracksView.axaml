@@ -14,8 +14,8 @@
             <TextBlock Text="{Binding LastSeekText}" FontSize="12" Foreground="#BB86FC" />
         </StackPanel>
 
-        <ListBox Grid.Row="2" ItemsSource="{Binding Tracks}" Background="Transparent">
-            <ListBox.ItemTemplate>
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Tracks}" Background="Transparent">
+            <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TrackViewModel">
                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                         <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
@@ -45,12 +45,13 @@
                             <views:WaveformBar Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
                                                Height="44"
                                                Samples="{Binding Waveform}"
-                                               PositionFraction="{Binding PositionFraction}" />
+                                               PositionFraction="{Binding PositionFraction}"
+                                               SeekCommand="{Binding SeekCommand}" />
                         </Grid>
                     </Border>
                 </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <StackPanel Grid.Row="3" Spacing="6">
             <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="#9CA3AF" />

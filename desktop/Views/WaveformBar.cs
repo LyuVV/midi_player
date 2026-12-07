@@ -1,10 +1,12 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 
 namespace MidiPlayer.Desktop.Views;
 
-/// <summary>Draws an RMS waveform with the played part highlighted and a playhead.</summary>
+/// <summary>Draws an RMS waveform with the played part highlighted and a playhead. Drag to scrub.</summary>
 public sealed class WaveformBar : Control
 {
     public static readonly StyledProperty<double[]> SamplesProperty =
@@ -13,10 +15,15 @@ public sealed class WaveformBar : Control
     public static readonly StyledProperty<double> PositionFractionProperty =
         AvaloniaProperty.Register<WaveformBar, double>(nameof(PositionFraction));
 
+    public static readonly StyledProperty<ICommand?> SeekCommandProperty =
+        AvaloniaProperty.Register<WaveformBar, ICommand?>(nameof(SeekCommand));
+
     private static readonly IBrush BackgroundBrush = new SolidColorBrush(Color.Parse("#1B1F27"));
     private static readonly IBrush PlayedBrush = new SolidColorBrush(Color.Parse("#BB86FC"));
     private static readonly IBrush UpcomingBrush = new SolidColorBrush(Color.Parse("#4B5563"));
     private static readonly Pen PlayheadPen = new(new SolidColorBrush(Colors.White), 1.0);
+
+    private bool _dragging;
 
     static WaveformBar()
     {
@@ -34,6 +41,48 @@ public sealed class WaveformBar : Control
     {
         get => GetValue(PositionFractionProperty);
         set => SetValue(PositionFractionProperty, value);
+    }
+
+    public ICommand? SeekCommand
+    {
+        get => GetValue(SeekCommandProperty);
+        set => SetValue(SeekCommandProperty, value);
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        _dragging = true;
+        e.Pointer.Capture(this);
+        SeekFromPointer(e.GetPosition(this).X);
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (_dragging)
+            SeekFromPointer(e.GetPosition(this).X);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (!_dragging)
+            return;
+
+        _dragging = false;
+        e.Pointer.Capture(null);
+        SeekFromPointer(e.GetPosition(this).X);
+    }
+
+    private void SeekFromPointer(double x)
+    {
+        var fraction = Math.Clamp(x / Math.Max(1.0, Bounds.Width), 0.0, 1.0);
+        if (SeekCommand?.CanExecute(fraction) == true)
+            SeekCommand.Execute(fraction);
     }
 
     public override void Render(DrawingContext context)
