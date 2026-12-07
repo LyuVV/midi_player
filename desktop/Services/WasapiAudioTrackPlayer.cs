@@ -53,7 +53,7 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
             if (_reader is null || _volume is null)
                 throw new InvalidOperationException("Load must be called before Play.");
 
-            if (_reader.Position >= _reader.Length - 1)
+            if (_reader.Position >= _reader.Length)
                 _reader.Position = 0;
 
             if (_output is null)
@@ -108,7 +108,8 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
         {
             if (_reader is null)
                 return;
-            _reader.Position = Math.Clamp(position.Ticks, 0, Math.Max(0, _reader.Length));
+            _reader.CurrentTime = TimeSpan.FromTicks(
+                Math.Clamp(position.Ticks, 0, Math.Max(0L, _reader.TotalTime.Ticks)));
         }
     }
 
