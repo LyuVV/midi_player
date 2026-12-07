@@ -34,8 +34,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and their state is saved in the profile.
 - Tracks tab shows a per-track RMS waveform with playback position.
 - Track seek faders (CC/Pitch Bend) scrub the playback position of a chosen
-  track independently; the settings editor now has the CC number field and
-  invalid MIDI channels are normalized.
+  track independently, relative to the current position and without stopping
+  playback; the settings editor now has the CC number field and invalid MIDI
+  channels are normalized.
+- Choosing or entering an audio file in Settings updates the track path and
+  derives the track name from the file name without extension (still editable).
 - New tracks always appear in the UI with a progress bar even before their
   audio file is loaded. Waveforms are generated for MP3 and other NAudio
   formats, not only WAV.

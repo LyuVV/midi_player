@@ -257,6 +257,16 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             TrackIds.Add(id);
     }
 
+    public void SetTrackFile(TrackOptions track, string path)
+    {
+        track.File = path;
+        var name = Path.GetFileNameWithoutExtension(path);
+        if (!string.IsNullOrWhiteSpace(name))
+            track.Name = name;
+        OnPropertyChanged(nameof(Tracks));
+        _ = SaveAsync();
+    }
+
     public void RemoveTrack(TrackOptions track)
     {
         var id = track.Id;

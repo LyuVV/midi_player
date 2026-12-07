@@ -46,11 +46,15 @@ be created, switched, deleted, exported to the clipboard and reset to the
 shipped defaults. Every Settings section is an expander and its collapsed state
 is saved in the profile.
 
-Track seek faders map a CC or Pitch Bend value to the playback position of a
-chosen track (0-100%), so a controller fader scrubs each track independently.
-Use `Control` for CC faders and channel `0-15` (or `-1` for any); invalid
-channels are normalized on load. All tracks show a waveform, including MP3
-files, and every configured trigger is shown as its own button on the track.
+Track seek faders scrub playback **relative to the current position** and do
+not stop or restart the track. CC values produce a relative move; a 0→127 jog
+step moves forward and 127→0 moves backward. Use `Control` for CC faders and
+channel `0-15` (or `-1` for any); invalid channels are normalized on load.
+
+In Settings, picking or typing an audio file updates the track path and fills
+the Name with the file name without extension; the Name remains editable. All
+tracks show a waveform, including MP3 files, and every configured trigger is
+shown as its own button on the track.
 
 ## MIDI Debug mode
 

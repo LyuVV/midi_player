@@ -289,6 +289,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
+    private readonly Dictionary<string, int> _lastSeekValues = new(StringComparer.Ordinal);
+
     private void HandleScrollFaders(MidiActivity activity)
     {
         var message = activity.Message;
@@ -306,20 +308,46 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (!isPitchBend && fader.Control != message.Value1)
                 continue;
 
-            var fraction = isPitchBend
-                ? message.Value1 / 16383.0
-                : message.Value2 / 127.0;
+            var value = isPitchBend ? message.Value1 : message.Value2;
+            var key = $"{fader.Type}:{fader.Channel}:{fader.Control}:{fader.TrackId}";
+            _lastSeekValues.TryGetValue(key, out var previous);
+            _lastSeekValues[key] = value;
+
+            double deltaFraction;
+            if (isPitchBend)
+            {
+                deltaFraction = (value - previous) / 16383.0;
+            }
+            else if (previous <= 0 && value >= 100)
+            {
+                deltaFraction = 0.02; // jog wheel forwards
+            }
+            else if (previous >= 100 && value <= 0)
+            {
+                deltaFraction = -0.02; // jog wheel backwards
+            }
+            else
+            {
+                deltaFraction = (value - previous) / 127.0;
+            }
+
+            if (Math.Abs(deltaFraction) < 0.00001)
+                continue;
+
             var duration = _playerController.GetDuration(fader.TrackId);
             if (duration <= TimeSpan.Zero)
                 continue;
 
+            var current = _playerController.GetPosition(fader.TrackId);
+            var target = TimeSpan.FromTicks(current.Ticks + (long)(duration.Ticks * deltaFraction));
+            _playerController.SetPosition(fader.TrackId, target);
+
             _logger.LogInformation(
-                "Seek fader matched: {TrackId} via {Type} ch {Channel} CC {Control} -> {Percent:F0}%",
-                fader.TrackId, fader.Type, fader.Channel, fader.Control, fraction * 100.0);
-            _playerController.SetPosition(
-                fader.TrackId,
-                TimeSpan.FromTicks((long)(duration.Ticks * fraction)));
-            Tracks.FirstOrDefault(t => t.Id == fader.TrackId)?.SetPosition(fraction);
+                "Seek fader: {TrackId} {Delta:+0.0;-0.0;0.0}% -> {Position}",
+                fader.TrackId, deltaFraction * 100.0, target);
+
+            var track = Tracks.FirstOrDefault(t => t.Id == fader.TrackId);
+            track?.SetPosition(duration.Ticks > 0 ? (double)target.Ticks / duration.Ticks : 0.0);
         }
     }
 

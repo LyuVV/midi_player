@@ -9,6 +9,14 @@ public partial class SettingsView : UserControl
 {
     public SettingsView() => InitializeComponent();
 
+    private void OnFileLostFocus(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not TextBox textBox || textBox.DataContext is not TrackOptions track)
+            return;
+        if (DataContext is SettingsViewModel viewModel)
+            viewModel.SetTrackFile(track, track.File);
+    }
+
     private async void OnBrowseAudioClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is not Button button || button.DataContext is not TrackOptions track)
@@ -32,7 +40,13 @@ public partial class SettingsView : UserControl
         });
 
         var file = files.FirstOrDefault();
-        if (file is not null)
-            track.File = file.TryGetLocalPath() ?? file.Path.AbsolutePath;
+        if (file is null)
+            return;
+
+        var path = file.TryGetLocalPath() ?? file.Path.AbsolutePath;
+        if (DataContext is SettingsViewModel viewModel)
+            viewModel.SetTrackFile(track, path);
+        else
+            track.File = path;
     }
 }

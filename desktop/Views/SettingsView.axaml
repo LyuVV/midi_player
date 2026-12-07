@@ -50,7 +50,7 @@
                                                         CommandParameter="{Binding .}" />
                                             </Grid>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding File}" PlaceholderText="Audio file" />
+                                                <TextBox Grid.Column="0" Text="{Binding File}" PlaceholderText="Audio file" LostFocus="OnFileLostFocus" />
                                                 <Button Grid.Column="1" Content="Browse…" Click="OnBrowseAudioClicked" />
                                             </Grid>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
