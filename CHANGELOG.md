@@ -11,6 +11,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
   settings. Self-contained `win-x64` publish for GitHub Releases.
+- Native Android app in `android/` (Kotlin + Jetpack Compose): tracks, MIDI
+  Setup (USB + BLE), MIDI Debug and JSON settings; debug APK and release AAB
+  build successfully.
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

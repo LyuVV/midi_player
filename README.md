@@ -1,9 +1,8 @@
 # MidiPlayer
 
 MIDI controller player: press a controller button to play an audio track, move a
-fader to change its volume. The repository contains a shared C# core and an
-Avalonia desktop app for Windows (Linux/macOS planned); a native Android app is
-the next migration step.
+fader to change its volume. The repository contains a shared C# core, an
+Avalonia desktop app for Windows (Linux/macOS planned), and a native Android app.
 
 > The former .NET MAUI app is kept under `src/` as a legacy reference and is no
 > longer built by CI. New development happens in `core/`, `desktop/` and
@@ -15,7 +14,7 @@ the next migration step.
 |---|---|
 | `src/Core` (referenced as `core` below) | Platform-independent C# library: config models/profiles, MIDI messages and formatter, player controller, audio interface |
 | `desktop/` | Avalonia UI, Windows MIDI via DryWetMidi, audio via NAudio/WASAPI |
-| `android/` | Native Kotlin + Jetpack Compose app (Google Play / RuStore), next step |
+| `android/` | Native Kotlin + Jetpack Compose app (Google Play / RuStore) |
 | `src/` | Legacy MAUI app (frozen) |
 | `tools/` | Demo track generator |
 
@@ -58,14 +57,23 @@ last 500 lines. Monitoring is passive.
 
 ## Android
 
-The native Android app (Kotlin + Jetpack Compose) is the next migration step;
-its project skeleton will be added under `android/`. It will target Android 6.0
-(API 23)+ and current Play requirements (targetSdk 36), and will be built with
-Android Studio (Gradle 8+, JDK 17+) into an AAB for Google Play/RuStore.
+The native Android app lives in `android/` (Kotlin + Jetpack Compose). It
+targets Android 6.0 (API 23)+ and `targetSdk 36`, meets current Google Play
+requirements, and uses the same JSON config schema as the desktop app.
 
-USB MIDI will use `android.media.midi.MidiManager`; BLE MIDI will use GATT with
-the standard BLE MIDI service UUID. Bluetooth permissions: `BLUETOOTH_CONNECT`
-and `BLUETOOTH_SCAN`.
+```bash
+cd android
+./gradlew assembleDebug    # debug APK
+./gradlew bundleRelease    # unsigned AAB for Google Play / RuStore
+```
+
+Requires JDK 21 and Android SDK platform 36. Verification here: debug APK
+installed and launched on a real device; release AAB builds successfully. For
+Play/RuStore you still need to sign the AAB with your own upload key.
+
+USB MIDI uses `android.media.midi.MidiManager`; BLE MIDI uses GATT with the
+standard BLE MIDI service UUID. Bluetooth permissions `BLUETOOTH_CONNECT` and
+`BLUETOOTH_SCAN` are requested at startup.
 
 If a BLE connection fails with `status 133 (0x85)`, the controller is usually
 already connected to another host (e.g. USB to a PC) or is not in MIDI/DAW mode.

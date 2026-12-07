@@ -3,6 +3,9 @@ bin/
 obj/
 publish/
 artifacts/
+build/
+.gradle/
+local.properties
 TestResults/
 *.dll
 *.exe
