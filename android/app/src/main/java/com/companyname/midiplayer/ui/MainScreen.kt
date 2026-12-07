@@ -19,6 +19,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +47,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                         onClick = { selectedTab = index },
                         text = { Text(title) },
                     )
+                }
+            }
+            if (selectedTab == 1) {
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        viewModel.refreshDevices()
+                        kotlinx.coroutines.delay(3000)
+                    }
                 }
             }
             when (selectedTab) {
@@ -95,9 +104,11 @@ private fun SetupTab(vm: MainViewModel) {
     val selected by vm.selectedDevice.collectAsState()
     val status by vm.status.collectAsState()
     val connected by vm.isConnected.collectAsState()
+    val usbCount by vm.usbDeviceCount.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(status, style = MaterialTheme.typography.bodyMedium)
+        Text("USB MIDI devices: $usbCount", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.refreshDevices() }) { Text("Refresh") }
             if (connected) {
@@ -128,7 +139,7 @@ private fun DebugTab(vm: MainViewModel) {
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.clearLog() }) { Text("🗑") }
-            Button(onClick = { clipboard.setText(AnnotatedString(events.joinToString("\n"))) }) { Text("📋") }
+            Button(onClick = { clipboard.setText(AnnotatedString(vm.diagnosticsText())) }) { Text("📋") }
             if (BuildConfig.DEBUG) {
                 Button(onClick = { vm.injectTestEvents() }) { Text("Test") }
             }

@@ -31,6 +31,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _devices = MutableStateFlow<List<String>>(emptyList())
     val devices: StateFlow<List<String>> = _devices
 
+    private val _usbDeviceCount = MutableStateFlow(0)
+    val usbDeviceCount: StateFlow<Int> = _usbDeviceCount
+
     private val _selectedDevice = MutableStateFlow<String?>(null)
     val selectedDevice: StateFlow<String?> = _selectedDevice
 
@@ -72,6 +75,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshDevices() {
+        _usbDeviceCount.value = controller.usbDeviceCount()
         _devices.value = controller.deviceNames()
         if (_selectedDevice.value !in _devices.value) {
             _selectedDevice.value = _devices.value.firstOrNull()
@@ -110,6 +114,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearLog() = controller.clearLog()
+
+    fun diagnosticsText(): String = buildString {
+        appendLine("Status: ${status.value} (connected=${isConnected.value})")
+        appendLine("USB MIDI devices: ${usbDeviceCount.value}")
+        appendLine("Devices: ${devices.value.joinToString(", ")}")
+        appendLine("--- events ---")
+        append(events.value.takeLast(40).joinToString("\n"))
+    }
 
     fun updateSettingsText(text: String) {
         _settingsText.value = text

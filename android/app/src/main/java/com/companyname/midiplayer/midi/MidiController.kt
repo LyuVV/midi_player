@@ -81,6 +81,8 @@ class MidiController(private val context: Context) {
         return names.distinct()
     }
 
+    fun usbDeviceCount(): Int = @Suppress("DEPRECATION") manager?.devices?.size ?: 0
+
     fun hasBlePermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
@@ -134,7 +136,8 @@ class MidiController(private val context: Context) {
         mgr.openDevice(info, object : MidiManager.OnDeviceOpenedListener {
             override fun onDeviceOpened(opened: MidiDevice?) {
                 if (opened == null) {
-                    _status.value = "Failed to open MIDI device."
+                    Log.w(TAG, "openDevice returned null for '$name'")
+                    _status.value = "Failed to open MIDI device. Check USB permission and cable."
                     return
                 }
                 val outputPort = if (opened.info.outputPortCount > 0) opened.openOutputPort(0) else null
@@ -162,12 +165,19 @@ class MidiController(private val context: Context) {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(ctx: android.content.Context?, received: android.content.Intent?) {
                 val granted = received?.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) == true
+                Log.d(TAG, "USB permission granted=$granted")
                 _status.value = if (granted) "USB permission granted. Press Connect again."
                 else "USB permission was denied."
                 runCatching { context.unregisterReceiver(this) }
             }
         }
-        context.registerReceiver(receiver, android.content.IntentFilter("com.companyname.midiplayer.USB_PERMISSION"))
+        val filter = android.content.IntentFilter("com.companyname.midiplayer.USB_PERMISSION")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, android.content.Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            context.registerReceiver(receiver, filter)
+        }
         usbManager.requestPermission(usbDevice, pendingIntent)
     }
 
