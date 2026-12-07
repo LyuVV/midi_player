@@ -6,6 +6,22 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- New `desktop/` Avalonia application for Windows with shared `Core` library,
+  NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
+  settings. Self-contained `win-x64` publish for GitHub Releases.
+- Core library now contains config/profiles, MIDI services, audio interface and
+  player controller; platform apps provide only adapters.
+- Unit tests for config loading, profile management, track path resolution and
+  volume control.
+
+### Changed
+
+- Architecture: MAUI app under `src/` is frozen legacy; CI now builds/tests the
+  new core and publishes the Avalonia desktop app.
+- Configuration has an explicit `schemaVersion`.
+
 ### Fixed
 
 - Windows startup crash: the MIDI Debug flush timer no longer starts before the

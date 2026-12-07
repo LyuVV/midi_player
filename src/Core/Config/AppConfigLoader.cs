@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MidiPlayer.Models;
 
@@ -11,14 +10,21 @@ public sealed class AppConfigLoader
     private const string DefaultProfileName = "Default";
     private const string ActiveProfileFileName = "active.txt";
 
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+    };
+
     private readonly ILogger<AppConfigLoader> _logger;
-    private AppConfig? _currentConfig;
+    private readonly IAppEnvironment _environment;
     private bool _seeded;
     private string _activeProfile = DefaultProfileName;
 
-    public AppConfigLoader(ILogger<AppConfigLoader> logger)
+    public AppConfigLoader(ILogger<AppConfigLoader> logger, IAppEnvironment environment)
     {
         _logger = logger;
+        _environment = environment;
     }
 
     public string ActiveProfile => _activeProfile;
@@ -27,16 +33,15 @@ public sealed class AppConfigLoader
     {
         await EnsureSeededAsync();
         _activeProfile = ReadActiveProfile();
-        _currentConfig = await ReadProfileAsync(_activeProfile);
-        return _currentConfig;
+        return await ReadProfileAsync(_activeProfile);
     }
 
     public async Task<IReadOnlyList<string>> GetProfileNamesAsync()
     {
         await EnsureSeededAsync();
         return Directory.GetFiles(GetProfilesDirectory(), "*.json")
-            .Select(path => Path.GetFileNameWithoutExtension(path) ?? "")
-            .Where(name => name.Length > 0)
+            .Select(path => Path.GetFileNameWithoutExtension(path))
+            .Where(name => !string.IsNullOrEmpty(name))
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
@@ -50,7 +55,6 @@ public sealed class AppConfigLoader
 
         _activeProfile = name;
         File.WriteAllText(GetActiveProfilePath(), name);
-        _currentConfig = await ReadProfileAsync(name);
         _logger.LogInformation("Switched to profile '{Name}'", name);
     }
 
@@ -88,7 +92,6 @@ public sealed class AppConfigLoader
     {
         await EnsureSeededAsync();
         await WriteProfileAsync(_activeProfile, config);
-        _currentConfig = config;
         _logger.LogInformation("Configuration saved to profile '{Name}'", _activeProfile);
     }
 
@@ -103,7 +106,7 @@ public sealed class AppConfigLoader
         if (Directory.GetFiles(directory, "*.json").Length > 0)
             return;
 
-        var legacyPath = Path.Combine(FileSystem.AppDataDirectory, "appsettings.json");
+        var legacyPath = Path.Combine(_environment.AppDataDirectory, "appsettings.json");
         if (File.Exists(legacyPath))
         {
             File.Copy(legacyPath, GetProfilePath(DefaultProfileName));
@@ -111,7 +114,7 @@ public sealed class AppConfigLoader
             return;
         }
 
-        await using var source = await OpenSourceConfigStreamAsync();
+        await using var source = await _environment.OpenAssetAsync("appsettings.json");
         await using var destination = File.Create(GetProfilePath(DefaultProfileName));
         await source.CopyToAsync(destination);
         _logger.LogInformation("Seeded default profile from packaged configuration");
@@ -125,34 +128,19 @@ public sealed class AppConfigLoader
 
         _logger.LogInformation("Loading profile '{Name}' from {Path}", profileName, path);
         await using var stream = File.OpenRead(path);
-        var configuration = new ConfigurationBuilder()
-            .AddJsonStream(stream)
-            .Build();
-
-        var config = new AppConfig();
-        configuration.Bind(config);
+        var config = await JsonSerializer.DeserializeAsync<AppConfig>(stream, JsonOptions)
+            ?? throw new InvalidOperationException($"Profile '{profileName}' is empty.");
+        config.SchemaVersion = 1;
         Validate(config);
         return config;
     }
 
-    private static async Task WriteProfileAsync(string profileName, AppConfig config)
+    private async Task WriteProfileAsync(string profileName, AppConfig config)
     {
         var path = GetProfilePath(profileName);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, config, new JsonSerializerOptions { WriteIndented = true });
-    }
-
-    private static async Task<Stream> OpenSourceConfigStreamAsync()
-    {
-#if ANDROID
-        return await FileSystem.OpenAppPackageFileAsync("appsettings.json");
-#else
-        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-        if (File.Exists(path))
-            return File.OpenRead(path);
-        throw new FileNotFoundException($"Configuration file not found: {path}");
-#endif
+        await JsonSerializer.SerializeAsync(stream, config, JsonOptions);
     }
 
     private string ReadActiveProfile()
@@ -167,14 +155,14 @@ public sealed class AppConfigLoader
 
     private bool ProfileExists(string profileName) => File.Exists(GetProfilePath(profileName));
 
-    private static string GetProfilePath(string profileName) =>
+    private string GetProfilePath(string profileName) =>
         Path.Combine(GetProfilesDirectory(), $"{SanitizeProfileName(profileName)}.json");
 
-    private static string GetActiveProfilePath() =>
+    private string GetActiveProfilePath() =>
         Path.Combine(GetProfilesDirectory(), ActiveProfileFileName);
 
-    private static string GetProfilesDirectory() =>
-        Path.Combine(FileSystem.AppDataDirectory, ProfilesDirectoryName);
+    private string GetProfilesDirectory() =>
+        Path.Combine(_environment.AppDataDirectory, ProfilesDirectoryName);
 
     private static string SanitizeProfileName(string name)
     {
@@ -183,14 +171,14 @@ public sealed class AppConfigLoader
         return string.IsNullOrEmpty(sanitized) ? "Profile" : sanitized;
     }
 
-    private void Validate(AppConfig config)
+    private static void Validate(AppConfig config)
     {
         if (config.Tracks.Length == 0)
-            throw new InvalidOperationException("At least one track must be configured in appsettings.json.");
+            throw new InvalidOperationException("At least one track must be configured.");
 
         foreach (var group in config.Tracks.GroupBy(t => t.Id))
             if (group.Count() > 1)
-                throw new InvalidOperationException($"Duplicate track id '{group.Key}' in appsettings.json.");
+                throw new InvalidOperationException($"Duplicate track id '{group.Key}'.");
 
         foreach (var fader in config.Faders)
             if (!string.IsNullOrEmpty(fader.TrackId) && config.Tracks.All(t => t.Id != fader.TrackId))

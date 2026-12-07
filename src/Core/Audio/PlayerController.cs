@@ -6,13 +6,20 @@ namespace MidiPlayer.Services;
 public sealed class PlayerController : IDisposable
 {
     private readonly ILogger<PlayerController> _logger;
+    private readonly IAppEnvironment _environment;
+    private readonly Func<IAudioTrackPlayer> _playerFactory;
     private readonly Dictionary<string, TrackState> _tracks = new(StringComparer.Ordinal);
     private double _masterVolume = 1.0;
     private bool _initialized;
 
-    public PlayerController(ILogger<PlayerController> logger)
+    public PlayerController(
+        ILogger<PlayerController> logger,
+        IAppEnvironment environment,
+        Func<IAudioTrackPlayer> playerFactory)
     {
         _logger = logger;
+        _environment = environment;
+        _playerFactory = playerFactory;
     }
 
     public IReadOnlyDictionary<string, TrackState> Tracks => _tracks;
@@ -21,12 +28,13 @@ public sealed class PlayerController : IDisposable
     {
         if (_initialized)
             return;
+
         foreach (var track in config.Tracks)
         {
             try
             {
-                var path = await TrackPathResolver.ResolveAsync(track.File, _logger);
-                var player = AudioTrackPlayerFactory.Create();
+                var path = await TrackPathResolver.ResolveAsync(track.File, _environment, _logger);
+                var player = _playerFactory();
                 player.Load(path);
                 player.SetLoop(track.Loop);
                 var baseVolume = Math.Clamp(track.DefaultVolume, 0.0, 1.0);

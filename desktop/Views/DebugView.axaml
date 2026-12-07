@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
+             x:Class="MidiPlayer.Desktop.Views.DebugView"
+             x:DataType="vm:MidiDebugViewModel">
+    <Grid Margin="20" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="MIDI Event Monitor" FontSize="26" FontWeight="Bold" />
+            <TextBlock Text="Shows each incoming message with channel, code, value and raw bytes. Monitoring is passive."
+                       Foreground="#9CA3AF" FontSize="12" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Text="{Binding ConnectionStatusText}" FontSize="12" />
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding MonitorButtonText}" Command="{Binding ToggleMonitoringCommand}" ToolTip.Tip="Pause / resume monitoring" />
+            <Button Content="🗑" Command="{Binding ClearCommand}" ToolTip.Tip="Clear log" />
+            <Button Content="📋" Command="{Binding CopyCommand}" ToolTip.Tip="Copy log to clipboard" />
+            <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Border Grid.Row="3" Background="#11141A" BorderBrush="#2A2F3A" BorderThickness="1" CornerRadius="8">
+            <ScrollViewer x:Name="LogScroll">
+                <ItemsControl ItemsSource="{Binding Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MidiLogEntry">
+                            <TextBlock Text="{Binding Text}" FontFamily="Consolas" FontSize="12"
+                                       Foreground="#D1D5DB" TextWrapping="NoWrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <TextBlock Grid.Row="4" Text="{Binding StatsText}" FontSize="12" Foreground="#9CA3AF" />
+    </Grid>
+</UserControl>

@@ -5,6 +5,8 @@ namespace MidiPlayer.Models;
 
 public sealed class AppConfig
 {
+    public int SchemaVersion { get; set; } = 1;
+
     public TrackOptions[] Tracks { get; set; } = [];
     public FaderOptions[] Faders { get; set; } = [];
     public FaderOptions[] MasterFaders { get; set; } = [];

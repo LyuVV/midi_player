@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
+             x:Class="MidiPlayer.Desktop.Views.TracksView"
+             x:DataType="vm:MainViewModel">
+    <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+        <TextBlock Grid.Row="0" Text="Tracks" FontSize="26" FontWeight="Bold" />
+
+        <StackPanel Grid.Row="1" Spacing="6">
+            <TextBlock Text="{Binding MasterVolumeText}" FontSize="13" />
+            <ProgressBar Height="10" Minimum="0" Maximum="1" Value="{Binding MasterLevelFraction}" />
+            <TextBlock Text="{Binding MasterLevelText}" FontSize="12" />
+        </StackPanel>
+
+        <ListBox Grid.Row="2" ItemsSource="{Binding Tracks}" Background="Transparent">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrackViewModel">
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VolumeText}" VerticalAlignment="Center" />
+                            <Button Grid.Row="0" Grid.Column="2"
+                                    Content="▶/⏸"
+                                    Command="{Binding ToggleCommand}"
+                                    ToolTip.Tip="Play / pause" />
+                            <Slider Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                                    Minimum="0" Maximum="1" Value="{Binding Volume}" />
+                            <TextBlock Grid.Row="1" Grid.Column="2"
+                                       Text="{Binding IsPlaying}"
+                                       VerticalAlignment="Center"
+                                       FontSize="11" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="3" Spacing="6">
+            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="#9CA3AF" />
+            <Button Content="Stop all" Command="{Binding StopAllCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+    </Grid>
+</UserControl>

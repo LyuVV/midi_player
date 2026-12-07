@@ -29,8 +29,8 @@ jobs:
           name: coverage
           path: tests/**/TestResults/**/coverage.cobertura.xml
 
-  build-windows:
-    name: Build Windows
+  build-desktop:
+    name: Build Windows (Avalonia)
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -41,45 +41,18 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Install MAUI workload
-        run: dotnet workload install maui
-
-      - name: Build Windows
-        run: dotnet build src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0 -c Debug
+      - name: Publish self-contained Windows build
+        run: dotnet publish desktop/MidiPlayer.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v5
         with:
           name: windows-win-x64
-          path: src/bin/Debug/net10.0-windows10.0.19041.0/win-x64/
-
-  build-android:
-    name: Build Android
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Install MAUI workload
-        run: dotnet workload install maui
-
-      - name: Build Android
-        run: dotnet build src/MidiPlayer.csproj -f net10.0-android -c Debug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v5
-        with:
-          name: android-apk
-          path: src/bin/Debug/net10.0-android/*.apk
+          path: artifacts/windows/
 
   release:
     name: Create Release
-    needs: [test, build-windows, build-android]
+    needs: [test, build-desktop]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -99,5 +72,4 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             --title "MidiPlayer ${{ github.ref_name }}" \
             --generate-notes \
-            android-apk/*.apk \
             MidiPlayer-windows-win-x64.zip

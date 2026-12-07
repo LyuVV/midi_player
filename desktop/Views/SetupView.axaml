@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
+             x:Class="MidiPlayer.Desktop.Views.SetupView"
+             x:DataType="vm:MainViewModel">
+    <StackPanel Margin="20" Spacing="16">
+        <TextBlock Text="MIDI Device" FontSize="26" FontWeight="Bold" />
+
+        <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="16">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding DeviceNames}"
+                              SelectedItem="{Binding SelectedDevice}"
+                              PlaceholderText="Select MIDI device" />
+                    <Button Grid.Column="1" Content="{Binding ConnectButtonText}" Command="{Binding ToggleConnectCommand}" />
+                    <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshDevicesCommand}" />
+                </Grid>
+                <TextBlock Text="{Binding ConnectionStatusText}" FontSize="13" />
+                <Border Background="#1B1F27" CornerRadius="6" Padding="12">
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12" />
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="Connect a MIDI controller, press a note button or move a fader. Open the MIDI Debug tab to see raw messages."
+                   TextWrapping="Wrap" Foreground="#9CA3AF" FontSize="12" />
+    </StackPanel>
+</UserControl>

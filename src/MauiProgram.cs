@@ -21,7 +21,9 @@ public static class MauiProgram
 		builder.Logging.AddDebug();
 #endif
 
+		builder.Services.AddSingleton<Services.IAppEnvironment, MauiAppEnvironment>();
 		builder.Services.AddSingleton<AppConfigLoader>();
+		builder.Services.AddSingleton<Func<IAudioTrackPlayer>>(_ => () => AudioTrackPlayerFactory.Create());
 #if ANDROID
 		builder.Services.AddSingleton<IMidiInputProvider, MidiPlayer.Platforms.Android.AndroidMidiInputProvider>();
 #else

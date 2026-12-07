@@ -1,164 +1,121 @@
 # MidiPlayer
 
-Cross-platform (Windows, Android) audio player for MIDI controllers, built with
-.NET 10 and .NET MAUI.
+MIDI controller player: press a controller button to play an audio track, move a
+fader to change its volume. The repository contains a shared C# core and an
+Avalonia desktop app for Windows (Linux/macOS planned); a native Android app is
+the next migration step.
 
-Press an on-screen button (or a MIDI note button) to play an audio track, and
-move a MIDI fader (Control Change or Pitch Bend message) to adjust that track's
-volume. Several tracks can play at the same time.
+> The former .NET MAUI app is kept under `src/` as a legacy reference and is no
+> longer built by CI. New development happens in `core/`, `desktop/` and
+> `android/`.
 
-## Features
+## Architecture
 
-- MIDI input on Windows (WinMM via [DryWetMidi](https://github.com/melanchall/drywetmidi))
-  and Android (USB class-compliant MIDI and BLE MIDI)
-- MIDI device picker with hot-plug refresh
-- Play / Pause / Stop per track, plus on-screen track list
-- Per-track volume faders and an optional master fader
-- MIDI note or CC triggers with `Play`, `Stop`, `Toggle` and `Hold` actions
-- Multiple named profiles (tracks, faders, triggers) switchable at runtime
-- **MIDI Debug tab** — a live, human-readable log of incoming MIDI messages
-- Configuration in `appsettings.json`; no hard-coded MIDI mappings
+| Directory | Purpose |
+|---|---|
+| `src/Core` (referenced as `core` below) | Platform-independent C# library: config models/profiles, MIDI messages and formatter, player controller, audio interface |
+| `desktop/` | Avalonia UI, Windows MIDI via DryWetMidi, audio via NAudio/WASAPI |
+| `android/` | Native Kotlin + Jetpack Compose app (Google Play / RuStore), next step |
+| `src/` | Legacy MAUI app (frozen) |
+| `tools/` | Demo track generator |
+
+The core has no UI dependencies and is unit-tested. Platform apps provide only
+adapters: `IMidiInputProvider`, `IAudioTrackPlayer` and `IAppEnvironment`.
+
+## Desktop (Windows)
+
+Requirements: .NET 10 SDK, Windows 10 1809+.
+
+```bash
+# Run
+dotnet run --project desktop/MidiPlayer.Desktop.csproj -c Debug
+
+# Self-contained ZIP-ready publish
+dotnet publish desktop/MidiPlayer.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
+```
+
+The published folder is ready to zip and distribute from GitHub Releases; no
+installer or store package is required.
+
+Desktop features: track list with play/pause and volume, master fader, MIDI
+Setup tab with device picker (e.g. `SMC-Mixer`), MIDI Debug tab with a live text
+log, and Settings with named JSON profiles.
 
 ## MIDI Debug mode
 
-Open the **MIDI Debug** tab, connect a device on the **MIDI Setup** tab, and
-press buttons / move faders. Every message is logged with:
-
-- timestamp, message type and MIDI channel (1-16)
-- note names and numbers, CC numbers and common CC names, program numbers
-- raw value (0-127, or the full 14-bit value for Pitch Bend) and percentage
-- raw MIDI bytes (for example `B0 07 64`) and a hint such as
-  `button pressed`, `fader / knob / slider` or `switch / pedal (on/off)`
-
-Example entry:
+The Debug tab shows every incoming message as text: timestamp, event type,
+channel (1-16), note/CC code and name, value with percentage, raw MIDI bytes and
+a hint such as `button pressed` or `fader / knob / slider`. Connection attempts
+and failures are logged too.
 
 ```text
 14:32:05.123  NOTE ON / button   ch 01  note C4 (60)  velocity 100/127 (79%)
                                 button pressed  |  raw 90 3C 64
-14:32:06.500  CONTROL CHANGE     ch 01  CC 7 (Channel Volume)  value 64/127 (50%)
-                                fader / knob / slider  |  raw B0 07 40
 ```
 
-The log keeps the last 500 lines and provides pause (⏸️/▶️), clear (🗑️),
-copy to clipboard (📋) and auto-scroll controls. Connection attempts and
-failures (including Android BLE GATT status) are shown in the log as well.
-Monitoring is passive — it does not change playback.
+Controls: pause (⏸/▶), clear (🗑), copy (📋), auto-scroll. The log keeps the
+last 500 lines. Monitoring is passive.
+
+## Android
+
+The native Android app (Kotlin + Jetpack Compose) is the next migration step;
+its project skeleton will be added under `android/`. It will target Android 6.0
+(API 23)+ and current Play requirements (targetSdk 36), and will be built with
+Android Studio (Gradle 8+, JDK 17+) into an AAB for Google Play/RuStore.
+
+USB MIDI will use `android.media.midi.MidiManager`; BLE MIDI will use GATT with
+the standard BLE MIDI service UUID. Bluetooth permissions: `BLUETOOTH_CONNECT`
+and `BLUETOOTH_SCAN`.
 
 If a BLE connection fails with `status 133 (0x85)`, the controller is usually
-already connected to another host (for example over USB to a PC) or is not in
-its MIDI/BLE mode. Disconnect it from the PC, enable MIDI/DAW mode on the
-controller, remove and re-pair the Bluetooth bond if needed, then connect again
-from the **MIDI Setup** tab. Messages appear in the debug log only while the
-device is connected.
-
-## Requirements
-
-- .NET 10 SDK with the `maui-windows` and `android` workloads
-- Windows 10 version 1809 (build 17763) or newer
-- Android 6.0 (API 23) or newer with a MIDI-capable device (USB or BLE MIDI)
-
-## Build and test
-
-```bash
-# Windows
-dotnet build src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0 -c Debug
-dotnet run --project src/MidiPlayer.csproj -f net10.0-windows10.0.19041.0
-
-# Android (debug APK)
-dotnet build src/MidiPlayer.csproj -f net10.0-android -c Debug
-
-# Unit tests with coverage
-dotnet test tests/MidiPlayer.Tests/MidiPlayer.Tests.csproj --collect:"XPlat Code Coverage"
-```
-
-CI builds both targets on every push to `main` and on pull requests; tagging a
-commit with `v*` creates a GitHub Release with the Windows ZIP and Android APK.
+already connected to another host (e.g. USB to a PC) or is not in MIDI/DAW mode.
 
 ## Configuration
 
-`src/Resources/Raw/appsettings.json` defines tracks, faders and triggers:
+`appsettings.json` defines tracks, faders and triggers. The same schema is used
+by both apps (`schemaVersion: 1`):
 
 ```jsonc
 {
+  "SchemaVersion": 1,
   "Tracks": [
     {
-      "Id": "track1",                   // unique track id
-      "Name": "Demo Track 1",           // shown in the UI
-      "File": "Audio/demo_track_1.wav", // path to the audio file (see below)
-      "Loop": false,                    // loop playback
-      "DefaultVolume": 0.8              // volume before any fader move (0..1)
+      "Id": "track1",
+      "Name": "Demo Track 1",
+      "File": "Audio/demo_track_1.wav",
+      "Loop": false,
+      "DefaultVolume": 0.8
     }
   ],
   "Faders": [
-    {
-      "Type": "PitchBend",  // "CC" (default) or "PitchBend"
-      "Channel": 0,         // MIDI channel 0-15; -1 = any channel
-      "Control": 7,         // CC number (7 = channel volume); ignored for PitchBend
-      "TrackId": "track1",  // which track this fader controls
-      "MinVolume": 0.0,     // optional volume range
-      "MaxVolume": 1.0
-    }
+    { "Type": "PitchBend", "Channel": 0, "TrackId": "track1" }
   ],
   "MasterFaders": [
-    { "Type": "PitchBend", "Channel": 3, "MinVolume": 0.0, "MaxVolume": 1.0 }
+    { "Type": "PitchBend", "Channel": 3 }
   ],
   "NoteTriggers": [
-    {
-      "Type": "Note",   // "Note" (default) or "CC"
-      "Channel": 0,     // 0-15; -1 = any channel
-      "Note": 60,       // note number (60 = middle C); use "Control" for CC
-      "TrackId": "track1",
-      "Action": "Toggle" // Play | Stop | Toggle | Hold
-    }
+    { "Type": "CC", "Channel": 0, "Control": 20, "TrackId": "track1", "Action": "Toggle" }
   ]
 }
 ```
 
-Fader `Type` defaults to `"CC"`. Use `"PitchBend"` for devices whose sliders
-send pitch bend messages (e.g. USB DJ mixers); the 14-bit value (0-16383) is
-mapped to the configured volume range. `MasterFaders` scale every track at once.
+Fader `Type` defaults to `CC`; `PitchBend` maps the 14-bit value 0-16383 to the
+configured volume range. Triggers support `Play`, `Stop`, `Toggle`, `Hold`.
 
-### Audio files
+Profiles are stored in the app data directory under `profiles/<name>.json`;
+`active.txt` selects the active one. Settings can be edited as JSON in the
+desktop app, or as a separate Android implementation.
 
-- **Windows**: paths are relative to the app output folder, or absolute. Add
-  files to `src/Resources/Raw/Audio/` and rebuild, or drop them next to the
-  executable.
-- **Android**: files under `Resources/Raw/` are packaged into the APK and
-  copied to the app cache on first launch; rebuild the APK after adding files.
-  Audio files can also be picked from the **Settings** tab.
+Demo WAV files: `python tools/generate_demo_tracks.py`.
 
-### Profiles
-
-On first launch, the shipped configuration is seeded into the `Default`
-profile under `FileSystem.AppDataDirectory/profiles/`. Use the **Settings** tab
-to edit tracks, faders and triggers, save with `Save and Apply`, switch
-profiles, create a new profile from the current edits, or delete a profile.
-The active profile is recorded in `profiles/active.txt`.
-
-### Demo tracks
+## Tests
 
 ```bash
-python tools/generate_demo_tracks.py
-```
-
-## Project layout
-
-```text
-src/Core/               Platform-independent MIDI message model and formatter
-src/Models/             AppConfig and options classes
-src/Services/           AppConfigLoader, MidiService, PlayerController, audio
-                        and MIDI provider abstractions
-src/Platforms/Windows/  WinMM (DryWetMidi) and WinUI MediaPlayer
-src/Platforms/Android/  Android MIDI (USB/BLE) and MediaPlayer
-src/ViewModels/         Main, Settings and MIDI Debug view models
-src/Resources/Raw/      appsettings.json and audio assets
-tests/                  xUnit tests for the MIDI message formatter
-tools/                  Demo track generator
+dotnet test tests/MidiPlayer.Tests/MidiPlayer.Tests.csproj -c Release --collect:"XPlat Code Coverage"
 ```
 
 ## License and credits
 
-MIT — see [LICENSE](LICENSE). Third-party notices and bundled font licenses
-are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-The application icon and splash artwork were created by the project author.
+MIT — see [LICENSE](LICENSE), [CHANGELOG.md](CHANGELOG.md) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The application icon and
+splash artwork were created by the project author.

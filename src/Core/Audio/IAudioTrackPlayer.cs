@@ -20,15 +20,3 @@ public interface IAudioTrackPlayer : IDisposable
 
     void SetLoop(bool loop);
 }
-
-public static class AudioTrackPlayerFactory
-{
-    public static IAudioTrackPlayer Create()
-    {
-#if ANDROID
-        return new Platforms.Android.AndroidAudioTrackPlayer();
-#else
-        return new Platforms.Windows.WindowsAudioTrackPlayer();
-#endif
-    }
-}
