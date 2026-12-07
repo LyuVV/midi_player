@@ -14,8 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Native Android app in `android/` (Kotlin + Jetpack Compose): tracks, MIDI
   Setup (USB + BLE), MIDI Debug and JSON settings; debug APK and release AAB
   build successfully.
-- Android debug builds: detailed `MidiDebug` logcat output and a Test button
-  that injects synthetic MIDI events without hardware.
+- Android debug builds: detailed `MidiDebug` logcat output, a raw MIDI packet
+  counter on the MIDI Setup tab, and a Test button that injects synthetic MIDI
+  events without hardware.
 - Android BLE connection now times out with an explicit hint instead of
   staying in "Connecting..." indefinitely; USB devices take priority over
   bonded BLE devices with the same name.

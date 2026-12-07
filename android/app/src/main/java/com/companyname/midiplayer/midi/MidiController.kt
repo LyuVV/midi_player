@@ -47,6 +47,9 @@ class MidiController(private val context: Context) {
     private val _isConnected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = _isConnected
 
+    private val _packetCount = MutableStateFlow(0)
+    val packetCount: StateFlow<Int> = _packetCount
+
     private val _events = MutableStateFlow<List<String>>(emptyList())
     val events: StateFlow<List<String>> = _events
 
@@ -259,6 +262,7 @@ class MidiController(private val context: Context) {
             ) {
                 val value = characteristic.value ?: return
                 Log.d(TAG, "BLE packet size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
+                _packetCount.value++
                 if (value.size >= 3) parse(value, 2, value.size - 2)
             }
         }
@@ -291,6 +295,7 @@ class MidiController(private val context: Context) {
         override fun onSend(msg: ByteArray?, offset: Int, count: Int, timestamp: Long) {
             if (msg == null) return
             Log.d(TAG, "raw bytes: ${msg.copyOfRange(offset, offset + count).joinToString(" ") { "%02X".format(it) }}")
+            _packetCount.value++
             parse(msg, offset, count)
         }
     }
@@ -342,6 +347,7 @@ class MidiController(private val context: Context) {
     fun clearLog() {
         _events.value = emptyList()
         _messages.value = emptyList()
+        _packetCount.value = 0
     }
 
     fun appendEvent(text: String, isError: Boolean = false) {

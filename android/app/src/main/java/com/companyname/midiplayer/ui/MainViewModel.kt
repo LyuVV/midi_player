@@ -27,6 +27,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val status: StateFlow<String> = controller.status
     val isConnected: StateFlow<Boolean> = controller.isConnected
     val events: StateFlow<List<String>> = controller.events
+    val packetCount: StateFlow<Int> = controller.packetCount
 
     private val _devices = MutableStateFlow<List<String>>(emptyList())
     val devices: StateFlow<List<String>> = _devices
@@ -118,6 +119,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun diagnosticsText(): String = buildString {
         appendLine("Status: ${status.value} (connected=${isConnected.value})")
         appendLine("USB MIDI devices: ${usbDeviceCount.value}")
+        appendLine("Raw MIDI packets: ${packetCount.value}")
         appendLine("Devices: ${devices.value.joinToString(", ")}")
         appendLine("--- events ---")
         append(events.value.takeLast(40).joinToString("\n"))

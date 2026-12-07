@@ -105,10 +105,11 @@ private fun SetupTab(vm: MainViewModel) {
     val status by vm.status.collectAsState()
     val connected by vm.isConnected.collectAsState()
     val usbCount by vm.usbDeviceCount.collectAsState()
+    val packetCount by vm.packetCount.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(status, style = MaterialTheme.typography.bodyMedium)
-        Text("USB MIDI devices: $usbCount", style = MaterialTheme.typography.bodySmall)
+        Text("USB MIDI devices: $usbCount  |  Raw MIDI packets: $packetCount", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.refreshDevices() }) { Text("Refresh") }
             if (connected) {
