@@ -152,20 +152,3 @@ private fun DebugTab(vm: MainViewModel) {
         }
     }
 }
-
-@Composable
-private fun SettingsTab(vm: MainViewModel) {
-    val text by vm.settingsText.collectAsState()
-    val status by vm.settingsStatus.collectAsState()
-
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { vm.updateSettingsText(it) },
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            label = { Text("Profile JSON") },
-        )
-        Button(onClick = { vm.saveSettings(text) }) { Text("Save and Apply") }
-        Text(status)
-    }
-}

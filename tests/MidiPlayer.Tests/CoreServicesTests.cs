@@ -83,6 +83,25 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
+    public async Task ConfigLoader_NormalizesCyrillicLookalikeTypes()
+    {
+        const string seed = """
+        {
+          "Tracks": [ { "Id": "t", "Name": "T", "File": "Audio/t.wav" } ],
+          "Faders": [ { "Type": "СС", "Channel": 0, "Control": 7, "TrackId": "t" } ],
+          "NoteTriggers": [ { "Type": "СС", "Channel": 0, "Control": 20, "TrackId": "t", "Action": "Toggle" } ]
+        }
+        """;
+        using var environment = CreateEnvironment(seed);
+        var loader = new AppConfigLoader(NullLogger<AppConfigLoader>.Instance, environment);
+
+        var config = await loader.LoadAsync();
+
+        Assert.Equal("CC", config.Faders[0].Type);
+        Assert.Equal("CC", config.NoteTriggers[0].Type);
+    }
+
+    [Fact]
     public async Task TrackPathResolver_UsesBaseDirectoryAndCopiesPackagedAssets()
     {
         using var environment = CreateEnvironment();

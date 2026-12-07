@@ -20,9 +20,36 @@ class ConfigStore(private val context: Context) {
         return parse(profileFile.readText())
     }
 
-    fun parse(text: String): AppConfig = json.decodeFromString<AppConfig>(text)
+    fun parse(text: String): AppConfig {
+        val config = json.decodeFromString<AppConfig>(text)
+        return config.copy(
+            faders = config.faders.map { it.copy(type = normalize(it.type)) },
+            masterFaders = config.masterFaders.map { it.copy(type = normalize(it.type)) },
+            noteTriggers = config.noteTriggers.map {
+                it.copy(type = normalize(it.type), action = normalize(it.action))
+            },
+        )
+    }
+
+    private fun normalize(value: String): String {
+        val map = mapOf(
+            'А' to 'A', 'В' to 'B', 'Е' to 'E', 'К' to 'K', 'М' to 'M', 'Н' to 'H',
+            'О' to 'O', 'Р' to 'P', 'С' to 'C', 'Т' to 'T', 'У' to 'Y', 'Х' to 'X',
+            'а' to 'a', 'в' to 'b', 'е' to 'e', 'к' to 'k', 'м' to 'm', 'н' to 'h',
+            'о' to 'o', 'р' to 'p', 'с' to 'c', 'т' to 't', 'у' to 'y', 'х' to 'x',
+        )
+        return value.map { map[it] ?: it }.joinToString("").trim()
+    }
 
     fun serialize(config: AppConfig): String = json.encodeToString(config)
+
+    fun resetToDefault(): AppConfig {
+        profileDir.mkdirs()
+        context.assets.open("appsettings.json").use { input ->
+            profileFile.outputStream().use { output -> input.copyTo(output) }
+        }
+        return load()
+    }
 
     fun save(text: String): AppConfig {
         val config = parse(text)

@@ -131,6 +131,7 @@ public sealed class AppConfigLoader
         var config = await JsonSerializer.DeserializeAsync<AppConfig>(stream, JsonOptions)
             ?? throw new InvalidOperationException($"Profile '{profileName}' is empty.");
         config.SchemaVersion = 1;
+        Normalize(config);
         Validate(config);
         return config;
     }
@@ -169,6 +170,19 @@ public sealed class AppConfigLoader
         var invalid = Path.GetInvalidFileNameChars();
         var sanitized = new string(name.Where(c => !invalid.Contains(c)).ToArray()).Trim();
         return string.IsNullOrEmpty(sanitized) ? "Profile" : sanitized;
+    }
+
+    private static void Normalize(AppConfig config)
+    {
+        foreach (var fader in config.Faders)
+            fader.Type = ConfigTextNormalizer.Normalize(fader.Type);
+        foreach (var fader in config.MasterFaders)
+            fader.Type = ConfigTextNormalizer.Normalize(fader.Type);
+        foreach (var trigger in config.NoteTriggers)
+        {
+            trigger.Type = ConfigTextNormalizer.Normalize(trigger.Type);
+            trigger.Action = ConfigTextNormalizer.Normalize(trigger.Action);
+        }
     }
 
     private static void Validate(AppConfig config)

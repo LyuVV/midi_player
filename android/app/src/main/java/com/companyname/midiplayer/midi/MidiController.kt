@@ -1,6 +1,7 @@
 package com.companyname.midiplayer.midi
 
 import android.Manifest
+import androidx.annotation.RequiresApi
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
@@ -261,9 +262,24 @@ class MidiController(private val context: Context) {
                 characteristic: BluetoothGattCharacteristic,
             ) {
                 val value = characteristic.value ?: return
-                Log.d(TAG, "BLE packet size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
+                Log.d(TAG, "BLE packet(old) size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
                 _packetCount.value++
                 if (value.size >= 3) parse(value, 2, value.size - 2)
+            }
+
+            @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+            override fun onCharacteristicChanged(
+                g: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray,
+            ) {
+                Log.d(TAG, "BLE packet(new) size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
+                _packetCount.value++
+                if (value.size >= 3) parse(value, 2, value.size - 2)
+            }
+
+            override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+                Log.d(TAG, "MTU=$mtu status=$status")
             }
         }
         gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -272,6 +288,7 @@ class MidiController(private val context: Context) {
             @Suppress("DEPRECATION")
             bt.connectGatt(context, false, callback)
         }
+        gatt?.requestMtu(517)
     }
 
     private fun cancelBleTimeout() {

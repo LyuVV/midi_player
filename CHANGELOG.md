@@ -19,7 +19,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   events without hardware.
 - Android BLE connection now times out with an explicit hint instead of
   staying in "Connecting..." indefinitely; USB devices take priority over
-  bonded BLE devices with the same name.
+  bonded BLE devices with the same name; API 33+ characteristic callbacks and
+  MTU negotiation are supported.
+- Android Settings tab is now a structured editor for tracks, faders, master
+  faders and triggers (with type/action dropdowns) instead of a raw JSON text
+  box; Export/Reset actions added. Default config is copied from the desktop
+  profile.
+- Config values are normalized for accidentally typed Cyrillic look-alike
+  characters (e.g. `СС` → `CC`).
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

@@ -9,6 +9,7 @@ import com.companyname.midiplayer.config.AppConfig
 import com.companyname.midiplayer.config.ConfigStore
 import com.companyname.midiplayer.config.FaderOptions
 import com.companyname.midiplayer.config.NoteTriggerOptions
+import com.companyname.midiplayer.config.TrackOptions
 import com.companyname.midiplayer.midi.MidiController
 import com.companyname.midiplayer.midi.MidiKind
 import com.companyname.midiplayer.midi.MidiMessage
@@ -129,13 +130,92 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _settingsText.value = text
     }
 
-    fun saveSettings(text: String) {
+    fun saveSettings(text: String = store.serialize(_config.value)) {
         runCatching { store.save(text) }
             .onSuccess { config ->
                 applyConfig(config)
                 _settingsStatus.value = "Saved and applied."
             }
             .onFailure { _settingsStatus.value = "Save failed: ${it.message}" }
+    }
+
+    fun exportConfig(): String = store.serialize(_config.value)
+
+    fun importConfig(text: String) {
+        runCatching { store.parse(text) }
+            .onSuccess { config ->
+                modifyConfig { config }
+                _settingsStatus.value = "Imported. Press Save and Apply."
+            }
+            .onFailure { _settingsStatus.value = "Import failed: ${it.message}" }
+    }
+
+    fun resetToDefault() {
+        runCatching { store.resetToDefault() }
+            .onSuccess { config ->
+                applyConfig(config)
+                val saved = store.save(exportConfig())
+                applyConfig(saved)
+                _settingsStatus.value = "Default profile restored."
+            }
+            .onFailure { _settingsStatus.value = "Reset failed: ${it.message}" }
+    }
+
+    private fun modifyConfig(transform: (AppConfig) -> AppConfig) {
+        val updated = transform(_config.value)
+        _config.value = updated
+        _settingsText.value = store.serialize(updated)
+    }
+
+    fun updateTrack(id: String, transform: (TrackOptions) -> TrackOptions) =
+        modifyConfig { config -> config.copy(tracks = config.tracks.map { if (it.id == id) transform(it) else it }) }
+
+    fun addTrack() {
+        val id = "track${_config.value.tracks.size + 1}"
+        modifyConfig { config ->
+            config.copy(tracks = config.tracks + TrackOptions(id = id, name = id, file = "Audio/$id.wav"))
+        }
+    }
+
+    fun removeTrack(id: String) = modifyConfig { config ->
+        config.copy(
+            tracks = config.tracks.filter { it.id != id },
+            faders = config.faders.map { if (it.trackId == id) it.copy(trackId = "") else it },
+            noteTriggers = config.noteTriggers.map { if (it.trackId == id) it.copy(trackId = "") else it },
+        )
+    }
+
+    fun updateFader(index: Int, transform: (FaderOptions) -> FaderOptions) =
+        modifyConfig { config -> config.copy(faders = config.faders.mapIndexed { i, f -> if (i == index) transform(f) else f }) }
+
+    fun addFader() = modifyConfig { config ->
+        config.copy(faders = config.faders + FaderOptions(channel = 0, type = "CC"))
+    }
+
+    fun removeFader(index: Int) = modifyConfig { config ->
+        config.copy(faders = config.faders.filterIndexed { i, _ -> i != index })
+    }
+
+    fun updateMasterFader(index: Int, transform: (FaderOptions) -> FaderOptions) =
+        modifyConfig { config -> config.copy(masterFaders = config.masterFaders.mapIndexed { i, f -> if (i == index) transform(f) else f }) }
+
+    fun addMasterFader() = modifyConfig { config ->
+        config.copy(masterFaders = config.masterFaders + FaderOptions(channel = 0, type = "PitchBend"))
+    }
+
+    fun removeMasterFader(index: Int) = modifyConfig { config ->
+        config.copy(masterFaders = config.masterFaders.filterIndexed { i, _ -> i != index })
+    }
+
+    fun updateTrigger(index: Int, transform: (NoteTriggerOptions) -> NoteTriggerOptions) =
+        modifyConfig { config -> config.copy(noteTriggers = config.noteTriggers.mapIndexed { i, t -> if (i == index) transform(t) else t }) }
+
+    fun addTrigger() = modifyConfig { config ->
+        config.copy(noteTriggers = config.noteTriggers + NoteTriggerOptions(channel = 0, note = 60, control = 0))
+    }
+
+    fun removeTrigger(index: Int) = modifyConfig { config ->
+        config.copy(noteTriggers = config.noteTriggers.filterIndexed { i, _ -> i != index })
     }
 
     private fun applyConfig(config: AppConfig) {
