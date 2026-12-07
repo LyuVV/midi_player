@@ -215,10 +215,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(MasterLevelFraction));
         OnPropertyChanged(nameof(MasterLevelText));
 
+        var now = DateTime.UtcNow;
         foreach (var track in Tracks)
         {
             if (track.IsScrubbing)
-                continue;
+            {
+                if ((now - track.LastSeekChangeUtc).TotalMilliseconds > 400)
+                    track.EndSeek();
+                else
+                    continue;
+            }
             var duration = _playerController.GetDuration(track.Id).TotalSeconds;
             var position = _playerController.GetPosition(track.Id).TotalSeconds;
             track.SetPosition(duration > 0.0 ? position / duration : 0.0);
@@ -293,8 +299,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         var hasPlayer = _playerController.Tracks.ContainsKey(trackId);
         if (hasPlayer)
             _playerController.SetPosition(trackId, target);
-        else
-            track?.SetPendingPosition(target, fraction);
+        track?.SetPendingPosition(target, fraction);
         if (hasPlayer)
             track?.SetPosition(fraction);
 

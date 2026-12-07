@@ -49,9 +49,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Debug tab has a Test button that injects synthetic MIDI events (including
   seek-fader values); the Tracks tab shows the last seek result.
 - Waveform scrubbing now uses a standard Slider overlaid on the waveform, so
-  clicks and drags land exactly where the mouse is released. The track list
-  scrolls again and track items no longer get a blue list selection on click.
-  Position sync is paused during the drag so the playhead does not jump back.
+  clicks and drags land exactly where the mouse is released. The scrubbed
+  position is stored and applied again when playback starts, and position sync
+  resumes automatically after the drag even if PointerReleased is missed.
+  The track list scrolls again and track items no longer get a blue selection.
 - Track seek faders now interpret input as encoder ticks: direction and change
   rate drive a small relative step instead of the absolute value. Seeking works
   before playback and while paused; playback starts from the scrubbed position.

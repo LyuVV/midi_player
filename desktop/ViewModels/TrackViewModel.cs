@@ -96,6 +96,7 @@ public sealed class TrackViewModel : INotifyPropertyChanged
             _seekPosition = clamped;
             OnPropertyChanged();
             IsScrubbing = true;
+            LastSeekChangeUtc = DateTime.UtcNow;
             PositionFraction = clamped;
             _seek(clamped);
         }
@@ -130,6 +131,8 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     public TimeSpan? PendingPosition { get; private set; }
 
     public bool IsScrubbing { get; private set; }
+
+    public DateTime LastSeekChangeUtc { get; private set; }
 
     public void SetPosition(double fraction)
     {
