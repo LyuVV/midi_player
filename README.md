@@ -48,8 +48,10 @@ is saved in the profile.
 
 Track seek faders scrub playback **relative to the current position** and do
 not stop or restart the track. CC values produce a relative move; a 0→127 jog
-step moves forward and 127→0 moves backward. Use `Control` for CC faders and
-channel `0-15` (or `-1` for any); invalid channels are normalized on load.
+step moves forward and 127→0 moves backward. Each fader has a `Speed` multiplier
+(0.01–1): `1` means a full-range sweep, `0.1` is fine/slow seeking. Use
+`Control` for CC faders and channel `0-15` (or `-1` for any); invalid channels
+are normalized on load.
 
 In Settings, picking or typing an audio file updates the track path and fills
 the Name with the file name without extension; the Name remains editable and

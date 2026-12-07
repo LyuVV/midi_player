@@ -20,6 +20,7 @@ data class ScrollFaderOptions(
     @SerialName("Channel") val channel: Int = -1,
     @SerialName("Control") val control: Int = 0,
     @SerialName("TrackId") val trackId: String = "",
+    @SerialName("Speed") val speed: Double = 0.25,
 )
 
 @Serializable

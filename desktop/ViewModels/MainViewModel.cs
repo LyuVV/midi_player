@@ -333,6 +333,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 deltaFraction = (value - previous) / 127.0;
             }
 
+            deltaFraction = Math.Clamp(deltaFraction * fader.Speed, -1.0, 1.0);
             if (Math.Abs(deltaFraction) < 0.00001)
                 continue;
 

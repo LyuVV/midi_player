@@ -166,20 +166,21 @@
 
                 <Expander Header="Track seek faders (scrub playback)" IsExpanded="{Binding ScrollFadersExpanded}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="A configured CC or Pitch Bend fader scrubs the selected track's playback position (0-100%)."
+                        <TextBlock Text="A configured CC or Pitch Bend fader scrubs the selected track's playback position. Speed scales the movement: 1 = full range, 0.1 = fine/slow."
                                    TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
                         <ItemsControl ItemsSource="{Binding ScrollFaders}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:ScrollFaderOptions">
                                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <Grid ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="*,*,*,*,*,Auto" ColumnSpacing="6">
                                             <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
                                                       SelectedItem="{Binding Type, Mode=TwoWay}" />
                                             <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (0-15, -1 any)" />
                                             <TextBox Grid.Column="2" Text="{Binding Control}" PlaceholderText="CC number" />
                                             <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.DataContext.TrackIds}"
                                                       SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            <Button Grid.Column="4" Content="✖"
+                                            <TextBox Grid.Column="4" Text="{Binding Speed}" PlaceholderText="Speed 0.01-1" />
+                                            <Button Grid.Column="5" Content="✖"
                                                     Command="{Binding #Root.DataContext.RemoveScrollFaderCommand}"
                                                     CommandParameter="{Binding .}" />
                                         </Grid>

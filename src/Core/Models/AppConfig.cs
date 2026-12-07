@@ -23,6 +23,7 @@ public sealed class ScrollFaderOptions
     public int Channel { get; set; } = -1;
     public int Control { get; set; }
     public string TrackId { get; set; } = "";
+    public double Speed { get; set; } = 0.25;
 }
 
 public sealed class TrackOptions : INotifyPropertyChanged
