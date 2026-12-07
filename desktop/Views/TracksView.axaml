@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
+             xmlns:views="clr-namespace:MidiPlayer.Desktop.Views"
              x:Class="MidiPlayer.Desktop.Views.TracksView"
              x:DataType="vm:MainViewModel">
     <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
@@ -16,9 +17,12 @@
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:TrackViewModel">
                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VolumeText}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="●" Foreground="#BB86FC" IsVisible="{Binding IsSelected}" />
+                                <TextBlock Text="{Binding VolumeText}" />
+                            </StackPanel>
                             <Button Grid.Row="0" Grid.Column="2"
                                     Content="▶/⏸"
                                     Command="{Binding ToggleCommand}"
@@ -29,6 +33,10 @@
                                        Text="{Binding IsPlaying}"
                                        VerticalAlignment="Center"
                                        FontSize="11" />
+                            <views:WaveformBar Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+                                               Height="44"
+                                               Samples="{Binding Waveform}"
+                                               PositionFraction="{Binding PositionFraction}" />
                         </Grid>
                     </Border>
                 </DataTemplate>

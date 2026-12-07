@@ -116,6 +116,14 @@ public sealed class PlayerController : IDisposable
             state.Player.Volume = state.BaseVolume * _masterVolume;
     }
 
+    public TimeSpan GetPosition(string trackId) =>
+        _tracks.TryGetValue(trackId, out var state) ? state.Player.Position : TimeSpan.Zero;
+
+    public TimeSpan GetDuration(string trackId) =>
+        _tracks.TryGetValue(trackId, out var state) && state.Envelope is not null
+            ? TimeSpan.FromSeconds(state.Envelope.Samples.Count * state.Envelope.WindowSeconds)
+            : TimeSpan.Zero;
+
     public double GetOutputLevel()
     {
         double max = 0.0;

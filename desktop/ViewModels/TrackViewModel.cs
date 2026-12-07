@@ -7,14 +7,23 @@ namespace MidiPlayer.Desktop.ViewModels;
 public sealed class TrackViewModel : INotifyPropertyChanged
 {
     private bool _isPlaying;
+    private bool _isSelected;
     private double _volume;
+    private double _positionFraction;
     private readonly Action<double> _setVolume;
 
-    public TrackViewModel(string id, string name, double volume, Action<double> setVolume, Action toggle)
+    public TrackViewModel(
+        string id,
+        string name,
+        double volume,
+        double[] waveform,
+        Action<double> setVolume,
+        Action toggle)
     {
         Id = id;
         Name = name;
         _volume = volume;
+        Waveform = waveform;
         _setVolume = setVolume;
         ToggleCommand = new RelayCommand(toggle);
     }
@@ -69,6 +78,34 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     public string VolumeText => $"{_volume * 100:F0}%";
 
     public ICommand ToggleCommand { get; }
+
+    public double[] Waveform { get; }
+
+    public double PositionFraction
+    {
+        get => _positionFraction;
+        private set
+        {
+            if (Math.Abs(_positionFraction - value) < 0.001)
+                return;
+            _positionFraction = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value)
+                return;
+            _isSelected = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public void SetPosition(double fraction) => PositionFraction = Math.Clamp(fraction, 0.0, 1.0);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

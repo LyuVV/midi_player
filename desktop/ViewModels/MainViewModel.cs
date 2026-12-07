@@ -24,6 +24,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private System.Threading.Timer? _levelTimer;
     private FaderOptions[] _configFaders = [];
     private FaderOptions[] _configMasterFaders = [];
+    private ScrollFaderOptions[] _configScrollFaders = [];
+    private string? _selectedTrackId;
 
     public MainViewModel(
         MidiService midiService,
@@ -39,6 +41,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ToggleConnectCommand = new RelayCommand(() => _ = ToggleConnectAsync());
         StopAllCommand = new RelayCommand(StopAll);
         RefreshDevicesCommand = new RelayCommand(RefreshDevices);
+        SelectNextTrackCommand = new RelayCommand(SelectNextTrack);
+        SelectPreviousTrackCommand = new RelayCommand(SelectPreviousTrack);
 
         _midiService.FaderValueChanged += OnFaderValueChanged;
         _midiService.NoteTriggered += OnNoteTriggered;
@@ -122,6 +126,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public RelayCommand StopAllCommand { get; }
 
     public RelayCommand RefreshDevicesCommand { get; }
+    public RelayCommand SelectNextTrackCommand { get; }
+    public RelayCommand SelectPreviousTrackCommand { get; }
+
+    public string? SelectedTrackId
+    {
+        get => _selectedTrackId;
+        private set
+        {
+            _selectedTrackId = value;
+            OnPropertyChanged();
+            foreach (var track in Tracks)
+                track.IsSelected = track.Id == value;
+        }
+    }
 
     public async Task InitializeAsync()
     {
@@ -156,19 +174,27 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         _configFaders = config.Faders;
         _configMasterFaders = config.MasterFaders;
+        _configScrollFaders = config.ScrollFaders;
         _midiService.Configure(config);
 
         Tracks.Clear();
         foreach (var track in config.Tracks)
         {
             if (_playerController.Tracks.TryGetValue(track.Id, out var state))
+            {
+                var waveform = state.Envelope?.Samples.ToArray() ?? [];
                 Tracks.Add(new TrackViewModel(
                     track.Id,
                     track.Name,
                     state.BaseVolume,
+                    waveform,
                     volume => _playerController.SetVolume(track.Id, volume),
                     () => TogglePlay(track.Id)));
+            }
         }
+
+        if (!Tracks.Any(t => t.Id == SelectedTrackId))
+            SelectedTrackId = Tracks.FirstOrDefault()?.Id;
     }
 
     public async Task ReloadConfigAsync()
@@ -191,6 +217,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         MasterLevelText = double.IsNegativeInfinity(db) ? "-∞ dB" : $"{db:F1} dB";
         OnPropertyChanged(nameof(MasterLevelFraction));
         OnPropertyChanged(nameof(MasterLevelText));
+
+        foreach (var track in Tracks)
+        {
+            var duration = _playerController.GetDuration(track.Id).TotalSeconds;
+            var position = _playerController.GetPosition(track.Id).TotalSeconds;
+            track.SetPosition(duration > 0.0 ? position / duration : 0.0);
+        }
     }
 
     private async Task ToggleConnectAsync()
@@ -256,6 +289,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnActivityObserved(object? sender, MidiActivity activity)
     {
+        HandleScrollFaders(activity);
         var text = $"MIDI: {MidiMessageFormatter.DescribeShort(activity)}";
         Dispatcher.UIThread.Post(() =>
         {
@@ -264,6 +298,56 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             else
                 SetInfo(text);
         });
+    }
+
+    private readonly Dictionary<string, int> _lastScrollValues = new(StringComparer.Ordinal);
+
+    private void HandleScrollFaders(MidiActivity activity)
+    {
+        var message = activity.Message;
+        if (activity.IsError || message is null)
+            return;
+
+        foreach (var fader in _configScrollFaders)
+        {
+            if (fader.Channel >= 0 && fader.Channel != message.Channel)
+                continue;
+
+            var isPitchBend = fader.Type.Equals("PitchBend", StringComparison.OrdinalIgnoreCase);
+            if (!isPitchBend && fader.Control != message.Value1)
+                continue;
+
+            var value = isPitchBend ? message.Value1 : message.Value2;
+            var key = $"{fader.Type}:{fader.Channel}:{fader.Control}";
+            var previous = _lastScrollValues.GetValueOrDefault(key);
+            _lastScrollValues[key] = value;
+
+            // Trigger on a new press / step, not on every continuous movement.
+            var isNewStep = isPitchBend ? Math.Abs(value - previous) >= 128 : previous <= 0 && value > 0;
+            if (!isNewStep)
+                continue;
+
+            if (fader.Action.Equals("Previous", StringComparison.OrdinalIgnoreCase))
+                SelectPreviousTrack();
+            else
+                SelectNextTrack();
+        }
+    }
+
+    private void SelectNextTrack() => SelectTrack(1);
+
+    private void SelectPreviousTrack() => SelectTrack(-1);
+
+    private void SelectTrack(int step)
+    {
+        if (Tracks.Count == 0)
+            return;
+
+        var index = SelectedTrackId is null ? 0 : Tracks.ToList().FindIndex(t => t.Id == SelectedTrackId);
+        if (index < 0)
+            index = 0;
+        var next = (index + step + Tracks.Count) % Tracks.Count;
+        SelectedTrackId = Tracks[next].Id;
     }
 
     private void OnFaderValueChanged(object? sender, FaderValueChangedEventArgs e)

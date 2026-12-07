@@ -11,6 +11,18 @@ public sealed class AppConfig
     public FaderOptions[] Faders { get; set; } = [];
     public FaderOptions[] MasterFaders { get; set; } = [];
     public NoteTriggerOptions[] NoteTriggers { get; set; } = [];
+
+    public ScrollFaderOptions[] ScrollFaders { get; set; } = [];
+
+    public Dictionary<string, bool> ExpandedSections { get; set; } = [];
+}
+
+public sealed class ScrollFaderOptions
+{
+    public string Type { get; set; } = "CC";
+    public int Channel { get; set; } = -1;
+    public int Control { get; set; }
+    public string Action { get; set; } = "Next"; // Next | Previous
 }
 
 public sealed class TrackOptions

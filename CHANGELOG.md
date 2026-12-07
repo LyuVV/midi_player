@@ -28,8 +28,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Config values are normalized for accidentally typed Cyrillic look-alike
   characters (e.g. `СС` → `CC`).
 - Desktop Settings tab is now a structured editor for tracks, faders, master
-  faders and triggers with dropdowns for types/actions; profiles can be
-  exported to the clipboard and reset to the shipped defaults.
+  faders, triggers and track-scroll faders with dropdowns for types/actions;
+  audio files can be picked with a Browse button; profiles can be exported to
+  the clipboard and reset to the shipped defaults. All sections are expandable
+  and their state is saved in the profile.
+- Tracks tab shows a per-track RMS waveform with playback position.
+- Track-scroll faders (CC/Pitch Bend) select the next/previous track.
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

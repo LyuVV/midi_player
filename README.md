@@ -36,12 +36,18 @@ dotnet publish desktop/MidiPlayer.Desktop.csproj -c Release -r win-x64 --self-co
 The published folder is ready to zip and distribute from GitHub Releases; no
 installer or store package is required.
 
-Desktop features: track list with play/pause and volume, master fader, MIDI
-Setup tab with device picker (e.g. `SMC-Mixer`), MIDI Debug tab with a live text
-log, and a structured Settings tab: tracks, faders, master faders and triggers
-can be added/removed/edited with dropdowns for types and actions (no raw JSON
-editing required). Profiles can be created, switched, deleted, exported to the
-clipboard and reset to the shipped defaults.
+Desktop features: track list with play/pause, volume and an RMS waveform
+progress bar per track; master fader; MIDI Setup tab with device picker (e.g.
+`SMC-Mixer`); MIDI Debug tab with a live text log; and a structured Settings tab
+where tracks, faders, master faders, triggers and track-scroll faders can be
+added/removed/edited with dropdowns for types and actions (no raw JSON editing
+required). Audio files can be picked with the **Browse…** button. Profiles can
+be created, switched, deleted, exported to the clipboard and reset to the
+shipped defaults. Every Settings section is an expander and its collapsed state
+is saved in the profile.
+
+Track-scroll faders map a CC button or Pitch Bend step to selecting the next or
+previous track; the selected track is marked in the Tracks tab.
 
 ## MIDI Debug mode
 

@@ -51,6 +51,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         AddMasterFaderCommand = new RelayCommand(() => MasterFaders.Add(new FaderOptions { Type = "PitchBend", Channel = 0 }));
         AddTriggerCommand = new RelayCommand(() =>
             NoteTriggers.Add(new NoteTriggerOptions { Type = "Note", Channel = 0, Note = 60, Action = "Toggle" }));
+        AddScrollFaderCommand = new RelayCommand(() =>
+            ScrollFaders.Add(new ScrollFaderOptions { Type = "CC", Channel = 0, Control = 0, Action = "Next" }));
 
         RemoveTrackCommand = new ParameterRelayCommand(parameter =>
         {
@@ -72,6 +74,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             if (parameter is NoteTriggerOptions trigger)
                 NoteTriggers.Remove(trigger);
         });
+        RemoveScrollFaderCommand = new ParameterRelayCommand(parameter =>
+        {
+            if (parameter is ScrollFaderOptions fader)
+                ScrollFaders.Remove(fader);
+        });
     }
 
     public ObservableCollection<string> ProfileNames { get; } = [];
@@ -80,11 +87,44 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public ObservableCollection<FaderOptions> Faders { get; } = [];
     public ObservableCollection<FaderOptions> MasterFaders { get; } = [];
     public ObservableCollection<NoteTriggerOptions> NoteTriggers { get; } = [];
+    public ObservableCollection<ScrollFaderOptions> ScrollFaders { get; } = [];
     public ObservableCollection<string> TrackIds { get; } = [];
 
     public string[] FaderTypes { get; } = ["CC", "PitchBend"];
     public string[] TriggerTypes { get; } = ["Note", "CC"];
     public string[] Actions { get; } = ["Toggle", "Play", "Stop", "Hold"];
+    public string[] ScrollActions { get; } = ["Next", "Previous"];
+
+    private readonly Dictionary<string, bool> _expandedSections = new(StringComparer.Ordinal);
+
+    public bool ProfilesExpanded { get => IsExpanded("Profiles"); set => SetExpanded("Profiles", value); }
+    public bool TracksExpanded { get => IsExpanded("Tracks"); set => SetExpanded("Tracks", value); }
+    public bool FadersExpanded { get => IsExpanded("Faders"); set => SetExpanded("Faders", value); }
+    public bool MasterFadersExpanded { get => IsExpanded("MasterFaders"); set => SetExpanded("MasterFaders", value); }
+    public bool TriggersExpanded { get => IsExpanded("Triggers"); set => SetExpanded("Triggers", value); }
+    public bool ScrollFadersExpanded { get => IsExpanded("ScrollFaders"); set => SetExpanded("ScrollFaders", value); }
+
+    private bool IsExpanded(string key) => _expandedSections.GetValueOrDefault(key, true);
+
+    private void SetExpanded(string key, bool value)
+    {
+        if (_expandedSections.GetValueOrDefault(key, true) == value)
+            return;
+        _expandedSections[key] = value;
+        _ = SaveExpandedSectionsAsync();
+    }
+
+    private async Task SaveExpandedSectionsAsync()
+    {
+        try
+        {
+            await _configLoader.SaveAsync(BuildConfigFromEditors());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to persist settings section state");
+        }
+    }
 
     public string ActiveProfile
     {
@@ -144,6 +184,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public ICommand RemoveFaderCommand { get; }
     public ICommand RemoveMasterFaderCommand { get; }
     public ICommand RemoveTriggerCommand { get; }
+    public ICommand AddScrollFaderCommand { get; }
+    public ICommand RemoveScrollFaderCommand { get; }
 
     public async Task LoadAsync()
     {
@@ -186,6 +228,18 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         foreach (var trigger in config.NoteTriggers)
             NoteTriggers.Add(trigger);
 
+        ScrollFaders.Clear();
+        foreach (var fader in config.ScrollFaders)
+            ScrollFaders.Add(fader);
+
+        _expandedSections.Clear();
+        foreach (var pair in config.ExpandedSections)
+            _expandedSections[pair.Key] = pair.Value;
+        foreach (var name in new[] { "Profiles", "Tracks", "Faders", "MasterFaders", "Triggers", "ScrollFaders" })
+            _expandedSections.TryAdd(name, true);
+        foreach (var name in new[] { "Profiles", "Tracks", "Faders", "MasterFaders", "Triggers", "ScrollFaders" })
+            OnPropertyChanged(name + "Expanded");
+
         RefreshTrackIds();
         EditorText = JsonSerializer.Serialize(BuildConfigFromEditors(), JsonOptions);
     }
@@ -222,6 +276,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         Faders = Faders.ToArray(),
         MasterFaders = MasterFaders.ToArray(),
         NoteTriggers = NoteTriggers.ToArray(),
+        ScrollFaders = ScrollFaders.ToArray(),
+        ExpandedSections = new Dictionary<string, bool>(_expandedSections),
     };
 
     private async Task RefreshProfileNamesAsync()

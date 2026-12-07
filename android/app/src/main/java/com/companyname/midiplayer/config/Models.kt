@@ -10,6 +10,16 @@ data class AppConfig(
     @SerialName("Faders") val faders: List<FaderOptions> = emptyList(),
     @SerialName("MasterFaders") val masterFaders: List<FaderOptions> = emptyList(),
     @SerialName("NoteTriggers") val noteTriggers: List<NoteTriggerOptions> = emptyList(),
+    @SerialName("ScrollFaders") val scrollFaders: List<ScrollFaderOptions> = emptyList(),
+    @SerialName("ExpandedSections") val expandedSections: Map<String, Boolean> = emptyMap(),
+)
+
+@Serializable
+data class ScrollFaderOptions(
+    @SerialName("Type") val type: String = "CC",
+    @SerialName("Channel") val channel: Int = -1,
+    @SerialName("Control") val control: Int = 0,
+    @SerialName("Action") val action: String = "Next",
 )
 
 @Serializable

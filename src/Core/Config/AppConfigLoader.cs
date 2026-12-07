@@ -144,6 +144,7 @@ public sealed class AppConfigLoader
             ?? throw new InvalidOperationException($"Profile '{profileName}' is empty.");
         config.SchemaVersion = 1;
         Normalize(config);
+        NormalizeSections(config);
         Validate(config);
         return config;
     }
@@ -184,6 +185,13 @@ public sealed class AppConfigLoader
         return string.IsNullOrEmpty(sanitized) ? "Profile" : sanitized;
     }
 
+    private static void NormalizeSections(AppConfig config)
+    {
+        string[] sections = ["Profiles", "Tracks", "Faders", "MasterFaders", "Triggers", "ScrollFaders"];
+        foreach (var section in sections)
+            config.ExpandedSections.TryAdd(section, true);
+    }
+
     private static void Normalize(AppConfig config)
     {
         foreach (var fader in config.Faders)
@@ -194,6 +202,11 @@ public sealed class AppConfigLoader
         {
             trigger.Type = ConfigTextNormalizer.Normalize(trigger.Type);
             trigger.Action = ConfigTextNormalizer.Normalize(trigger.Action);
+        }
+        foreach (var scrollFader in config.ScrollFaders)
+        {
+            scrollFader.Type = ConfigTextNormalizer.Normalize(scrollFader.Type);
+            scrollFader.Action = ConfigTextNormalizer.Normalize(scrollFader.Action);
         }
     }
 

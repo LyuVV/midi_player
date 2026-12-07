@@ -5,8 +5,6 @@ namespace MidiPlayer.Services;
 
 public sealed class RmsEnvelope
 {
-    private const double WindowSeconds = 0.1;
-
     private readonly double[] _rms;
 
     private RmsEnvelope(double[] rms)
@@ -14,9 +12,15 @@ public sealed class RmsEnvelope
         _rms = rms;
     }
 
+    public IReadOnlyList<double> Samples => _rms;
+
+    public double WindowSeconds => WindowSecondsValue;
+
+    private const double WindowSecondsValue = 0.1;
+
     public double RmsAt(TimeSpan position)
     {
-        var index = (int)(position.TotalSeconds / WindowSeconds);
+        var index = (int)(position.TotalSeconds / WindowSecondsValue);
         if (index < 0)
             return 0.0;
         return _rms[index % _rms.Length];
@@ -77,7 +81,7 @@ public sealed class RmsEnvelope
             if (sampleCount <= 0)
                 return null;
 
-            var samplesPerWindow = Math.Max(1, (int)(sampleRate * WindowSeconds) * channels);
+            var samplesPerWindow = Math.Max(1, (int)(sampleRate * WindowSecondsValue) * channels);
             var windowCount = (sampleCount + samplesPerWindow - 1) / samplesPerWindow;
             var rms = new double[windowCount];
 
