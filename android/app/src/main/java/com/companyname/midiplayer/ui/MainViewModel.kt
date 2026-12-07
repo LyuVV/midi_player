@@ -1,6 +1,7 @@
 package com.companyname.midiplayer.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.companyname.midiplayer.audio.AudioEngine
@@ -51,6 +52,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             controller.incoming.collect { handleMessage(it) }
         }
+        viewModelScope.launch {
+            controller.status.collect { status ->
+                val isError = status.contains("failed", true) ||
+                    status.contains("timed out", true) ||
+                    status.contains("not connected", true)
+                controller.appendEvent(status, isError)
+            }
+        }
+    }
+
+    /** Debug-only helper to verify the whole pipeline without a MIDI controller. */
+    fun injectTestEvents() {
+        controller.injectTestMessage(MidiMessage(MidiKind.NOTE_ON, 0, 60, 127))
+        controller.injectTestMessage(MidiMessage(MidiKind.CONTROL_CHANGE, 0, 7, 110))
+        controller.injectTestMessage(MidiMessage(MidiKind.CONTROL_CHANGE, 0, 41, 80))
+        controller.injectTestMessage(MidiMessage(MidiKind.PITCH_BEND, 0, 12000, 0))
+        controller.injectTestMessage(MidiMessage(MidiKind.NOTE_OFF, 0, 60, 0))
     }
 
     fun refreshDevices() {
@@ -120,6 +138,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun handleMessage(message: MidiMessage) {
         val config = _config.value
+        Log.d(TAG, "handle ${com.companyname.midiplayer.midi.MidiFormatter.short(message)}; faders=${config.faders.size} triggers=${config.noteTriggers.size}")
         when (message.kind) {
             MidiKind.CONTROL_CHANGE -> {
                 config.faders
@@ -152,12 +171,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun matchesChannel(configured: Int, actual: Int) = configured < 0 || configured == actual
 
     private fun applyFader(fader: FaderOptions, value: Double) {
-        if (fader.trackId.isBlank() || !audio.hasTrack(fader.trackId)) return
+        if (fader.trackId.isBlank() || !audio.hasTrack(fader.trackId)) {
+            Log.w(TAG, "fader ignored: track='${fader.trackId}' exists=${audio.hasTrack(fader.trackId)}")
+            return
+        }
         val volume = fader.minVolume + value * (fader.maxVolume - fader.minVolume)
+        Log.d(TAG, "fader ${fader.trackId} -> $volume")
         setVolume(fader.trackId, volume)
     }
 
     private fun trigger(trigger: NoteTriggerOptions, pressed: Boolean) {
+        Log.d(TAG, "trigger ${trigger.action} track=${trigger.trackId} pressed=$pressed")
         if (!pressed && !trigger.action.equals("Hold", true)) return
         when (trigger.action.uppercase()) {
             "HOLD" -> if (pressed) audio.play(trigger.trackId) else audio.pause(trigger.trackId)
@@ -172,5 +196,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         audio.close()
         controller.close()
         super.onCleared()
+    }
+
+    companion object {
+        private const val TAG = "MidiDebug"
     }
 }

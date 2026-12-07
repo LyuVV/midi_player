@@ -1,6 +1,7 @@
 package com.companyname.midiplayer.audio
 
 import android.content.Context
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -22,7 +23,8 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
                 player.volume = track.defaultVolume.coerceIn(0.0, 1.0).toFloat()
                 player.prepare()
                 players[track.id] = player
-            }
+                Log.d(TAG, "loaded ${track.id} from $path")
+            }.onFailure { Log.e(TAG, "failed to load ${track.id}", it) }
         }
     }
 
@@ -53,6 +55,10 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
     fun isPlaying(id: String): Boolean = players[id]?.isPlaying ?: false
 
     fun hasTrack(id: String): Boolean = players.containsKey(id)
+
+    companion object {
+        private const val TAG = "MidiDebug"
+    }
 
     fun close() {
         players.values.forEach { it.release() }

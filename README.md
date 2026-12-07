@@ -73,10 +73,17 @@ Play/RuStore you still need to sign the AAB with your own upload key.
 
 USB MIDI uses `android.media.midi.MidiManager`; BLE MIDI uses GATT with the
 standard BLE MIDI service UUID. Bluetooth permissions `BLUETOOTH_CONNECT` and
-`BLUETOOTH_SCAN` are requested at startup.
+`BLUETOOTH_SCAN` are requested at startup. Debug builds print detailed
+`MidiDebug` lines to logcat (device ports, raw bytes, matched faders/triggers)
+and show a **Test** button on the MIDI Debug tab that injects synthetic note/CC/
+pitch-bend events — useful for verifying audio and mapping without a controller.
+The button is excluded from release builds.
 
-If a BLE connection fails with `status 133 (0x85)`, the controller is usually
-already connected to another host (e.g. USB to a PC) or is not in MIDI/DAW mode.
+Messages appear only while a MIDI device is connected to the phone. A bonded
+Bluetooth device in the list does not mean it is currently connectable. If a
+BLE connection fails with `status 133 (0x85)` or times out, the controller is
+usually already connected to another host (e.g. USB to a PC) or is not in
+MIDI/DAW mode.
 
 ## Configuration
 

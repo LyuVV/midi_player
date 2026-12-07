@@ -21,6 +21,7 @@ import android.media.midi.MidiReceiver
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -33,6 +34,7 @@ class MidiController(private val context: Context) {
     private var device: MidiDevice? = null
     private var port: MidiOutputPort? = null
     private var gatt: BluetoothGatt? = null
+    private var bleTimeout: Runnable? = null
 
     private var runningStatus = 0
     private var expectedData = 0
@@ -57,7 +59,11 @@ class MidiController(private val context: Context) {
     @Suppress("DEPRECATION")
     fun deviceNames(): List<String> {
         val names = mutableListOf<String>()
-        manager?.devices?.forEach { info -> names += deviceName(info) }
+        manager?.devices?.forEach { info ->
+            val name = deviceName(info)
+            names += name
+            Log.d(TAG, "Device: '$name' id=${info.id} type=${info.type} out=${info.outputPortCount} in=${info.inputPortCount}")
+        }
 
         if (hasBlePermission()) {
             @Suppress("MissingPermission")
@@ -80,14 +86,25 @@ class MidiController(private val context: Context) {
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     fun connect(name: String) {
+        Log.d(TAG, "connect('$name')")
         disconnect()
+        val usbInfo = @Suppress("DEPRECATION") manager?.devices?.firstOrNull { deviceName(it) == name }
+        if (usbInfo != null) {
+            Log.d(TAG, "transport=USB")
+            connectUsb(name)
+            return
+        }
+
         val ble = if (hasBlePermission()) {
             @Suppress("MissingPermission")
             (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter?.bondedDevices
                 ?.firstOrNull { it.name == name }
         } else null
 
-        if (ble != null) connectBle(ble) else connectUsb(name)
+        Log.d(TAG, "transport=${if (ble != null) "BLE" else "NONE"}")
+        if (ble != null) connectBle(ble) else {
+            _status.value = "MIDI device '$name' is not connected to this phone."
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -113,6 +130,7 @@ class MidiController(private val context: Context) {
         }
 
         _status.value = "Connecting to '$name'..."
+        Log.d(TAG, "opening USB info id=${info.id} name='${deviceName(info)}' out=${info.outputPortCount}")
         mgr.openDevice(info, object : MidiManager.OnDeviceOpenedListener {
             override fun onDeviceOpened(opened: MidiDevice?) {
                 if (opened == null) {
@@ -128,6 +146,7 @@ class MidiController(private val context: Context) {
                 device = opened
                 port = outputPort
                 outputPort.connect(receiver)
+                Log.d(TAG, "USB port connected: out=${opened.info.outputPortCount}, port=$outputPort")
                 _status.value = "Connected: $name"
                 _isConnected.value = true
             }
@@ -155,10 +174,25 @@ class MidiController(private val context: Context) {
     @Suppress("MissingPermission")
     private fun connectBle(bt: BluetoothDevice) {
         _status.value = "Connecting BLE to '${bt.name}'..."
+        val timeout = Runnable {
+            if (!_isConnected.value) {
+                Log.d(TAG, "BLE connection timed out for '${bt.name}'")
+                gatt?.close()
+                gatt = null
+                _status.value = "BLE connection timed out. The device may be connected to another host or not in MIDI mode."
+            }
+        }
+        handler.postDelayed(timeout, BLE_TIMEOUT_MS)
+        bleTimeout = timeout
         val callback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
                 if (status != BluetoothGatt.GATT_SUCCESS) {
-                    _status.value = "BLE connection failed with status $status (0x${status.toString(16)})"
+                    cancelBleTimeout()
+                    _status.value = if (status == 133) {
+                        "BLE connection failed (status 133). Disconnect the device from the PC and enable MIDI/BLE mode."
+                    } else {
+                        "BLE connection failed with status $status (0x${status.toString(16)})"
+                    }
                     _isConnected.value = false
                     return
                 }
@@ -171,12 +205,14 @@ class MidiController(private val context: Context) {
             }
 
             override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                Log.d(TAG, "services discovered status=$status count=${g.services.size}")
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     _status.value = "BLE service discovery failed: $status"
                     return
                 }
                 val service = g.getService(BLE_SERVICE)
                 val characteristic = service?.getCharacteristic(BLE_CHARACTERISTIC)
+                Log.d(TAG, "MIDI service=${service != null} characteristic=${characteristic != null}")
                 if (service == null || characteristic == null) {
                     _status.value = "BLE MIDI service not found. Check the device mode."
                     return
@@ -189,13 +225,16 @@ class MidiController(private val context: Context) {
                     @Suppress("DEPRECATION")
                     g.writeDescriptor(cccd)
                 } else {
+                    cancelBleTimeout()
                     _status.value = "Connected: ${bt.name}"
                     _isConnected.value = true
                 }
             }
 
             override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+                Log.d(TAG, "descriptor write status=$status")
                 if (status == BluetoothGatt.GATT_SUCCESS) {
+                    cancelBleTimeout()
                     _status.value = "Connected: ${bt.name}"
                     _isConnected.value = true
                 } else {
@@ -209,6 +248,7 @@ class MidiController(private val context: Context) {
                 characteristic: BluetoothGattCharacteristic,
             ) {
                 val value = characteristic.value ?: return
+                Log.d(TAG, "BLE packet size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
                 if (value.size >= 3) parse(value, 2, value.size - 2)
             }
         }
@@ -220,7 +260,13 @@ class MidiController(private val context: Context) {
         }
     }
 
+    private fun cancelBleTimeout() {
+        bleTimeout?.let { handler.removeCallbacks(it) }
+        bleTimeout = null
+    }
+
     fun disconnect() {
+        cancelBleTimeout()
         port?.close()
         port = null
         device?.close()
@@ -233,7 +279,9 @@ class MidiController(private val context: Context) {
 
     private val receiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray?, offset: Int, count: Int, timestamp: Long) {
-            if (msg != null) parse(msg, offset, count)
+            if (msg == null) return
+            Log.d(TAG, "raw bytes: ${msg.copyOfRange(offset, offset + count).joinToString(" ") { "%02X".format(it) }}")
+            parse(msg, offset, count)
         }
     }
 
@@ -275,6 +323,7 @@ class MidiController(private val context: Context) {
             MidiKind.PITCH_BEND -> MidiMessage(kind, channel, (d2 shl 7) or d1, 0)
             else -> MidiMessage(kind, channel, d1, d2)
         }
+        Log.d(TAG, "message: ${MidiFormatter.short(message)}")
         _messages.value = (_messages.value + message).takeLast(500)
         _events.value = (_events.value + MidiFormatter.detailed(message)).takeLast(500)
         _incoming.tryEmit(message)
@@ -283,6 +332,19 @@ class MidiController(private val context: Context) {
     fun clearLog() {
         _events.value = emptyList()
         _messages.value = emptyList()
+    }
+
+    fun appendEvent(text: String, isError: Boolean = false) {
+        val prefix = if (isError) "ERROR " else "INFO  "
+        _events.value = (_events.value + "$prefix $text").takeLast(500)
+    }
+
+    /** Injects a synthetic message for debugging without hardware (debug builds only). */
+    fun injectTestMessage(message: MidiMessage) {
+        Log.d(TAG, "test message: ${MidiFormatter.short(message)}")
+        _messages.value = (_messages.value + message).takeLast(500)
+        _events.value = (_events.value + MidiFormatter.detailed(message)).takeLast(500)
+        _incoming.tryEmit(message)
     }
 
     private fun deviceName(info: MidiDeviceInfo): String {
@@ -297,6 +359,8 @@ class MidiController(private val context: Context) {
     }
 
     companion object {
+        private const val TAG = "MidiDebug"
+        private const val BLE_TIMEOUT_MS = 20_000L
         private val BLE_SERVICE: UUID = UUID.fromString("03b80e5a-ede8-4b33-a751-6ce34ec4c700")
         private val BLE_CHARACTERISTIC: UUID = UUID.fromString("7772e5db-3868-4112-a1a9-f2669d106bf3")
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")

@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.companyname.midiplayer.BuildConfig
 
 private val tabs = listOf("Tracks", "MIDI Setup", "MIDI Debug", "Settings")
 
@@ -128,6 +129,9 @@ private fun DebugTab(vm: MainViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.clearLog() }) { Text("🗑") }
             Button(onClick = { clipboard.setText(AnnotatedString(events.joinToString("\n"))) }) { Text("📋") }
+            if (BuildConfig.DEBUG) {
+                Button(onClick = { vm.injectTestEvents() }) { Text("Test") }
+            }
         }
         LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
             items(events) { line ->
