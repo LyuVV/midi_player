@@ -43,11 +43,14 @@
                                        Text="{Binding IsPlaying}"
                                        VerticalAlignment="Center"
                                        FontSize="11" />
-                            <views:WaveformBar Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
-                                               Height="44"
-                                               Samples="{Binding Waveform}"
-                                               PositionFraction="{Binding PositionFraction}"
-                                               SeekCommand="{Binding SeekCommand}" />
+                            <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Height="44">
+                                <views:WaveformBar Samples="{Binding Waveform}"
+                                                   PositionFraction="{Binding PositionFraction}" />
+                                <Slider Minimum="0" Maximum="1" Height="44"
+                                        Value="{Binding SeekPosition, Mode=TwoWay}"
+                                        Opacity="0.01"
+                                        PointerReleased="OnSeekPointerReleased" />
+                            </Grid>
                         </Grid>
                     </Border>
                 </DataTemplate>

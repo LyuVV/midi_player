@@ -11,7 +11,9 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     private bool _isSelected;
     private double _volume;
     private double _positionFraction;
+    private double _seekPosition;
     private readonly Action<double> _setVolume;
+    private readonly Action<double> _seek;
 
     public TrackViewModel(
         string id,
@@ -28,17 +30,7 @@ public sealed class TrackViewModel : INotifyPropertyChanged
         Waveform = waveform;
         Buttons = new ObservableCollection<TrackButtonViewModel>(buttons);
         _setVolume = setVolume;
-        SeekCommand = new ParameterRelayCommand(parameter =>
-        {
-            var value = Convert.ToDouble(parameter);
-            if (value < 0)
-            {
-                IsScrubbing = false;
-                return;
-            }
-            IsScrubbing = true;
-            seek(value);
-        });
+        _seek = seek;
     }
 
     public string Id { get; }
@@ -92,7 +84,22 @@ public sealed class TrackViewModel : INotifyPropertyChanged
 
     public ObservableCollection<TrackButtonViewModel> Buttons { get; }
 
-    public ICommand SeekCommand { get; }
+    /// <summary>Bound to the slider over the waveform. Moving it scrubs the track.</summary>
+    public double SeekPosition
+    {
+        get => _seekPosition;
+        set
+        {
+            var clamped = Math.Clamp(value, 0.0, 1.0);
+            if (Math.Abs(_seekPosition - clamped) < 0.00001)
+                return;
+            _seekPosition = clamped;
+            OnPropertyChanged();
+            IsScrubbing = true;
+            PositionFraction = clamped;
+            _seek(clamped);
+        }
+    }
 
     public double[] Waveform { get; }
 
@@ -124,7 +131,19 @@ public sealed class TrackViewModel : INotifyPropertyChanged
 
     public bool IsScrubbing { get; private set; }
 
-    public void SetPosition(double fraction) => PositionFraction = Math.Clamp(fraction, 0.0, 1.0);
+    public void SetPosition(double fraction)
+    {
+        var clamped = Math.Clamp(fraction, 0.0, 1.0);
+        PositionFraction = clamped;
+        if (IsScrubbing)
+            return;
+        if (Math.Abs(_seekPosition - clamped) < 0.00001)
+            return;
+        _seekPosition = clamped;
+        OnPropertyChanged(nameof(SeekPosition));
+    }
+
+    public void EndSeek() => IsScrubbing = false;
 
     public void SetPendingPosition(TimeSpan position, double fraction)
     {
