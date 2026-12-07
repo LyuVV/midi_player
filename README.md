@@ -38,7 +38,10 @@ installer or store package is required.
 
 Desktop features: track list with play/pause and volume, master fader, MIDI
 Setup tab with device picker (e.g. `SMC-Mixer`), MIDI Debug tab with a live text
-log, and Settings with named JSON profiles.
+log, and a structured Settings tab: tracks, faders, master faders and triggers
+can be added/removed/edited with dropdowns for types and actions (no raw JSON
+editing required). Profiles can be created, switched, deleted, exported to the
+clipboard and reset to the shipped defaults.
 
 ## MIDI Debug mode
 

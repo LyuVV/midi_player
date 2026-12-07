@@ -88,6 +88,18 @@ public sealed class AppConfigLoader
         }
     }
 
+    public async Task ResetToDefaultAsync()
+    {
+        await EnsureSeededAsync();
+        await using var source = await _environment.OpenAssetAsync("appsettings.json");
+        await using var destination = File.Create(GetProfilePath(DefaultProfileName));
+        await source.CopyToAsync(destination);
+
+        _activeProfile = DefaultProfileName;
+        File.WriteAllText(GetActiveProfilePath(), DefaultProfileName);
+        _logger.LogInformation("Reset active profile to shipped defaults");
+    }
+
     public async Task SaveAsync(AppConfig config)
     {
         await EnsureSeededAsync();

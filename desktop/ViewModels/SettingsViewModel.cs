@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Windows.Input;
+using Avalonia.Input.Platform;
 using Microsoft.Extensions.Logging;
 using MidiPlayer.Models;
 using MidiPlayer.Services;
@@ -17,6 +18,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private readonly AppConfigLoader _configLoader;
     private readonly MainViewModel _mainViewModel;
     private readonly IAppEnvironment _environment;
+    private readonly Func<IClipboard?> _clipboardProvider;
     private readonly ILogger<SettingsViewModel> _logger;
     private bool _loading;
     private string _activeProfile = "";
@@ -28,20 +30,61 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         AppConfigLoader configLoader,
         MainViewModel mainViewModel,
         IAppEnvironment environment,
+        Func<IClipboard?> clipboardProvider,
         ILogger<SettingsViewModel> logger)
     {
         _configLoader = configLoader;
         _mainViewModel = mainViewModel;
         _environment = environment;
+        _clipboardProvider = clipboardProvider;
         _logger = logger;
 
         SaveCommand = new RelayCommand(() => _ = SaveAsync());
         CreateProfileCommand = new RelayCommand(() => _ = CreateProfileAsync());
         DeleteProfileCommand = new RelayCommand(() => _ = DeleteProfileAsync());
         OpenFolderCommand = new RelayCommand(OpenProfilesFolder);
+        ExportCommand = new RelayCommand(() => _ = ExportAsync());
+        ResetCommand = new RelayCommand(() => _ = ResetAsync());
+
+        AddTrackCommand = new RelayCommand(AddTrack);
+        AddFaderCommand = new RelayCommand(() => Faders.Add(new FaderOptions { Type = "CC", Channel = 0 }));
+        AddMasterFaderCommand = new RelayCommand(() => MasterFaders.Add(new FaderOptions { Type = "PitchBend", Channel = 0 }));
+        AddTriggerCommand = new RelayCommand(() =>
+            NoteTriggers.Add(new NoteTriggerOptions { Type = "Note", Channel = 0, Note = 60, Action = "Toggle" }));
+
+        RemoveTrackCommand = new ParameterRelayCommand(parameter =>
+        {
+            if (parameter is TrackOptions track)
+                RemoveTrack(track);
+        });
+        RemoveFaderCommand = new ParameterRelayCommand(parameter =>
+        {
+            if (parameter is FaderOptions fader)
+                Faders.Remove(fader);
+        });
+        RemoveMasterFaderCommand = new ParameterRelayCommand(parameter =>
+        {
+            if (parameter is FaderOptions fader)
+                MasterFaders.Remove(fader);
+        });
+        RemoveTriggerCommand = new ParameterRelayCommand(parameter =>
+        {
+            if (parameter is NoteTriggerOptions trigger)
+                NoteTriggers.Remove(trigger);
+        });
     }
 
     public ObservableCollection<string> ProfileNames { get; } = [];
+
+    public ObservableCollection<TrackOptions> Tracks { get; } = [];
+    public ObservableCollection<FaderOptions> Faders { get; } = [];
+    public ObservableCollection<FaderOptions> MasterFaders { get; } = [];
+    public ObservableCollection<NoteTriggerOptions> NoteTriggers { get; } = [];
+    public ObservableCollection<string> TrackIds { get; } = [];
+
+    public string[] FaderTypes { get; } = ["CC", "PitchBend"];
+    public string[] TriggerTypes { get; } = ["Note", "CC"];
+    public string[] Actions { get; } = ["Toggle", "Play", "Stop", "Hold"];
 
     public string ActiveProfile
     {
@@ -70,7 +113,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public string EditorText
     {
         get => _editorText;
-        set
+        private set
         {
             _editorText = value;
             OnPropertyChanged();
@@ -88,12 +131,19 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     }
 
     public ICommand SaveCommand { get; }
-
     public ICommand CreateProfileCommand { get; }
-
     public ICommand DeleteProfileCommand { get; }
-
     public ICommand OpenFolderCommand { get; }
+    public ICommand ExportCommand { get; }
+    public ICommand ResetCommand { get; }
+    public ICommand AddTrackCommand { get; }
+    public ICommand AddFaderCommand { get; }
+    public ICommand AddMasterFaderCommand { get; }
+    public ICommand AddTriggerCommand { get; }
+    public ICommand RemoveTrackCommand { get; }
+    public ICommand RemoveFaderCommand { get; }
+    public ICommand RemoveMasterFaderCommand { get; }
+    public ICommand RemoveTriggerCommand { get; }
 
     public async Task LoadAsync()
     {
@@ -104,8 +154,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             _activeProfile = _configLoader.ActiveProfile;
             OnPropertyChanged(nameof(ActiveProfile));
             var config = await _configLoader.LoadAsync();
-            EditorText = JsonSerializer.Serialize(config, JsonOptions);
-            StatusText = $"Profile '{_activeProfile}'. Edit the JSON and press Save & Apply.";
+            LoadConfig(config);
+            StatusText = $"Profile '{_activeProfile}'. Edit the entries below, then press Save and Apply.";
         }
         catch (Exception ex)
         {
@@ -117,6 +167,62 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             _loading = false;
         }
     }
+
+    private void LoadConfig(AppConfig config)
+    {
+        Tracks.Clear();
+        foreach (var track in config.Tracks)
+            Tracks.Add(track);
+
+        Faders.Clear();
+        foreach (var fader in config.Faders)
+            Faders.Add(fader);
+
+        MasterFaders.Clear();
+        foreach (var fader in config.MasterFaders)
+            MasterFaders.Add(fader);
+
+        NoteTriggers.Clear();
+        foreach (var trigger in config.NoteTriggers)
+            NoteTriggers.Add(trigger);
+
+        RefreshTrackIds();
+        EditorText = JsonSerializer.Serialize(BuildConfigFromEditors(), JsonOptions);
+    }
+
+    private void RefreshTrackIds()
+    {
+        TrackIds.Clear();
+        TrackIds.Add("");
+        foreach (var id in Tracks.Select(t => t.Id).Where(id => !string.IsNullOrWhiteSpace(id)))
+            TrackIds.Add(id);
+    }
+
+    public void RemoveTrack(TrackOptions track)
+    {
+        var id = track.Id;
+        Tracks.Remove(track);
+        foreach (var fader in Faders.Where(f => f.TrackId == id))
+            fader.TrackId = "";
+        foreach (var trigger in NoteTriggers.Where(t => t.TrackId == id))
+            trigger.TrackId = "";
+        RefreshTrackIds();
+    }
+
+    private void AddTrack()
+    {
+        Tracks.Add(new TrackOptions { Id = $"track{Tracks.Count + 1}", Name = "New Track", File = "Audio/track.wav" });
+        RefreshTrackIds();
+    }
+
+    private AppConfig BuildConfigFromEditors() => new()
+    {
+        SchemaVersion = 1,
+        Tracks = Tracks.ToArray(),
+        Faders = Faders.ToArray(),
+        MasterFaders = MasterFaders.ToArray(),
+        NoteTriggers = NoteTriggers.ToArray(),
+    };
 
     private async Task RefreshProfileNamesAsync()
     {
@@ -146,16 +252,52 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     {
         try
         {
-            var config = JsonSerializer.Deserialize<AppConfig>(EditorText, JsonOptions)
-                ?? throw new InvalidOperationException("Configuration is empty.");
+            var config = BuildConfigFromEditors();
             await _configLoader.SaveAsync(config);
             await _mainViewModel.ReloadConfigAsync();
+            EditorText = JsonSerializer.Serialize(config, JsonOptions);
             StatusText = $"Saved and applied profile '{_configLoader.ActiveProfile}'.";
         }
         catch (Exception ex)
         {
             StatusText = $"Save failed: {ex.Message}";
             _logger.LogError(ex, "Failed to save settings");
+        }
+    }
+
+    private async Task ExportAsync()
+    {
+        try
+        {
+            var clipboard = _clipboardProvider();
+            if (clipboard is null)
+            {
+                StatusText = "Clipboard is unavailable.";
+                return;
+            }
+
+            await clipboard.SetTextAsync(JsonSerializer.Serialize(BuildConfigFromEditors(), JsonOptions));
+            StatusText = "Configuration copied to clipboard.";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Export failed: {ex.Message}";
+        }
+    }
+
+    private async Task ResetAsync()
+    {
+        try
+        {
+            await _configLoader.ResetToDefaultAsync();
+            await _mainViewModel.ReloadConfigAsync();
+            await LoadAsync();
+            StatusText = "Default configuration restored.";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Reset failed: {ex.Message}";
+            _logger.LogError(ex, "Failed to reset settings");
         }
     }
 
@@ -170,9 +312,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 return;
             }
 
-            var config = JsonSerializer.Deserialize<AppConfig>(EditorText, JsonOptions)
-                ?? throw new InvalidOperationException("Configuration is empty.");
-            await _configLoader.CreateProfileAsync(name, config);
+            await _configLoader.CreateProfileAsync(name, BuildConfigFromEditors());
             await RefreshProfileNamesAsync();
             await SwitchProfileAsync(name);
             NewProfileName = "";
