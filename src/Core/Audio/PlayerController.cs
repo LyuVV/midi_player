@@ -40,7 +40,7 @@ public sealed class PlayerController : IDisposable
                 var baseVolume = Math.Clamp(track.DefaultVolume, 0.0, 1.0);
                 player.Volume = baseVolume * _masterVolume;
                 var envelope = RmsEnvelope.FromFile(path);
-                _tracks.Add(track.Id, new TrackState(track, player, envelope) { BaseVolume = baseVolume });
+                _tracks.Add(track.Id, new TrackState(track, player, envelope, path) { BaseVolume = baseVolume });
                 _logger.LogInformation("Loaded track '{Id}' from {Path}", track.Id, path);
             }
             catch (Exception ex)
@@ -116,6 +116,9 @@ public sealed class PlayerController : IDisposable
             state.Player.Volume = state.BaseVolume * _masterVolume;
     }
 
+    public string? GetAudioPath(string trackId) =>
+        _tracks.TryGetValue(trackId, out var state) ? state.Path : null;
+
     public TimeSpan GetPosition(string trackId) =>
         _tracks.TryGetValue(trackId, out var state) ? state.Player.Position : TimeSpan.Zero;
 
@@ -124,9 +127,7 @@ public sealed class PlayerController : IDisposable
         if (!TryGetState(trackId, out var state))
             return;
 
-        var duration = state.Envelope is null
-            ? TimeSpan.Zero
-            : TimeSpan.FromSeconds(state.Envelope.Samples.Count * state.Envelope.WindowSeconds);
+        var duration = state.Player.Duration;
         var target = duration > TimeSpan.Zero
             ? TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, duration.Ticks))
             : position;
@@ -134,9 +135,7 @@ public sealed class PlayerController : IDisposable
     }
 
     public TimeSpan GetDuration(string trackId) =>
-        _tracks.TryGetValue(trackId, out var state) && state.Envelope is not null
-            ? TimeSpan.FromSeconds(state.Envelope.Samples.Count * state.Envelope.WindowSeconds)
-            : TimeSpan.Zero;
+        _tracks.TryGetValue(trackId, out var state) ? state.Player.Duration : TimeSpan.Zero;
 
     public double GetOutputLevel()
     {
@@ -166,13 +165,15 @@ public sealed class PlayerController : IDisposable
     private bool TryGetState(string trackId, out TrackState state) =>
         _tracks.TryGetValue(trackId, out state!);
 
-    public sealed class TrackState(TrackOptions options, IAudioTrackPlayer player, RmsEnvelope? envelope)
+    public sealed class TrackState(TrackOptions options, IAudioTrackPlayer player, RmsEnvelope? envelope, string path)
     {
         public TrackOptions Options { get; } = options;
 
         public IAudioTrackPlayer Player { get; } = player;
 
         public RmsEnvelope? Envelope { get; } = envelope;
+
+        public string Path { get; } = path;
 
         public double BaseVolume { get; set; }
     }

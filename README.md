@@ -48,6 +48,9 @@ is saved in the profile.
 
 Track seek faders map a CC or Pitch Bend value to the playback position of a
 chosen track (0-100%), so a controller fader scrubs each track independently.
+Use `Control` for CC faders and channel `0-15` (or `-1` for any); invalid
+channels are normalized on load. All tracks show a waveform, including MP3
+files, and every configured trigger is shown as its own button on the track.
 
 ## MIDI Debug mode
 

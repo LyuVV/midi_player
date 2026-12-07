@@ -27,6 +27,11 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
         get { lock (_gate) return _reader?.CurrentTime ?? TimeSpan.Zero; }
     }
 
+    public TimeSpan Duration
+    {
+        get { lock (_gate) return _reader?.TotalTime ?? TimeSpan.Zero; }
+    }
+
     public void Load(string filePath)
     {
         lock (_gate)

@@ -12,6 +12,8 @@ public sealed class AndroidAudioTrackPlayer : IAudioTrackPlayer
 
     public TimeSpan Position => TimeSpan.FromMilliseconds(_player.CurrentPosition);
 
+    public TimeSpan Duration => TimeSpan.FromMilliseconds(_player.Duration);
+
     public void Load(string filePath)
     {
         _player.Reset();

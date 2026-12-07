@@ -12,6 +12,8 @@ public sealed class WindowsAudioTrackPlayer : IAudioTrackPlayer
 
     public TimeSpan Position => _player.PlaybackSession.Position;
 
+    public TimeSpan Duration => _player.PlaybackSession.NaturalDuration;
+
     public void Load(string filePath)
     {
         _player.Source = MediaSource.CreateFromUri(new Uri(filePath, UriKind.Absolute));

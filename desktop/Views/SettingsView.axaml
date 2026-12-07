@@ -172,13 +172,14 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:ScrollFaderOptions">
                                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="6">
                                             <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
                                                       SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                            <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
-                                            <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.DataContext.TrackIds}"
+                                            <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (0-15, -1 any)" />
+                                            <TextBox Grid.Column="2" Text="{Binding Control}" PlaceholderText="CC number" />
+                                            <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.DataContext.TrackIds}"
                                                       SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            <Button Grid.Column="3" Content="✖"
+                                            <Button Grid.Column="4" Content="✖"
                                                     Command="{Binding #Root.DataContext.RemoveScrollFaderCommand}"
                                                     CommandParameter="{Binding .}" />
                                         </Grid>

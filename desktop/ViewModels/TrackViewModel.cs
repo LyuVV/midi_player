@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -17,15 +18,15 @@ public sealed class TrackViewModel : INotifyPropertyChanged
         string name,
         double volume,
         double[] waveform,
-        Action<double> setVolume,
-        Action toggle)
+        IEnumerable<TrackButtonViewModel> buttons,
+        Action<double> setVolume)
     {
         Id = id;
         Name = name;
         _volume = volume;
         Waveform = waveform;
+        Buttons = new ObservableCollection<TrackButtonViewModel>(buttons);
         _setVolume = setVolume;
-        ToggleCommand = new RelayCommand(toggle);
     }
 
     public string Id { get; }
@@ -77,7 +78,7 @@ public sealed class TrackViewModel : INotifyPropertyChanged
 
     public string VolumeText => $"{_volume * 100:F0}%";
 
-    public ICommand ToggleCommand { get; }
+    public ObservableCollection<TrackButtonViewModel> Buttons { get; }
 
     public double[] Waveform { get; }
 

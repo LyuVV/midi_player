@@ -194,17 +194,25 @@ public sealed class AppConfigLoader
 
     private static void Normalize(AppConfig config)
     {
-        foreach (var fader in config.Faders)
+        foreach (var fader in config.Faders.Concat(config.MasterFaders))
+        {
             fader.Type = ConfigTextNormalizer.Normalize(fader.Type);
-        foreach (var fader in config.MasterFaders)
-            fader.Type = ConfigTextNormalizer.Normalize(fader.Type);
+            if (fader.Channel < -1 || fader.Channel > 15)
+                fader.Channel = -1;
+        }
         foreach (var trigger in config.NoteTriggers)
         {
             trigger.Type = ConfigTextNormalizer.Normalize(trigger.Type);
             trigger.Action = ConfigTextNormalizer.Normalize(trigger.Action);
+            if (trigger.Channel < -1 || trigger.Channel > 15)
+                trigger.Channel = -1;
         }
         foreach (var scrollFader in config.ScrollFaders)
+        {
             scrollFader.Type = ConfigTextNormalizer.Normalize(scrollFader.Type);
+            if (scrollFader.Channel < -1 || scrollFader.Channel > 15)
+                scrollFader.Channel = -1;
+        }
     }
 
     private static void Validate(AppConfig config)

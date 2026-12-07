@@ -20,10 +20,21 @@
                         <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VolumeText}" VerticalAlignment="Center" />
-                            <Button Grid.Row="0" Grid.Column="2"
-                                    Content="▶/⏸"
-                                    Command="{Binding ToggleCommand}"
-                                    ToolTip.Tip="Play / pause" />
+                            <ItemsControl Grid.Row="0" Grid.Column="2" ItemsSource="{Binding Buttons}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TrackButtonViewModel">
+                                        <Button Content="{Binding Label}"
+                                                Command="{Binding Command}"
+                                                ToolTip.Tip="{Binding Label}"
+                                                Padding="8,4" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                             <Slider Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
                                     Minimum="0" Maximum="1" Value="{Binding SliderVolume, Mode=TwoWay}" />
                             <TextBlock Grid.Row="1" Grid.Column="2"

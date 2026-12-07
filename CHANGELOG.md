@@ -34,8 +34,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and their state is saved in the profile.
 - Tracks tab shows a per-track RMS waveform with playback position.
 - Track seek faders (CC/Pitch Bend) scrub the playback position of a chosen
-  track independently. New tracks always appear in the UI with a progress bar
-  even before their audio file is loaded.
+  track independently; the settings editor now has the CC number field and
+  invalid MIDI channels are normalized.
+- New tracks always appear in the UI with a progress bar even before their
+  audio file is loaded. Waveforms are generated for MP3 and other NAudio
+  formats, not only WAV.
+- All triggers configured for a track are shown as separate buttons in the
+  Tracks tab.
 - Core library now contains config/profiles, MIDI services, audio interface and
   player controller; platform apps provide only adapters.
 - Unit tests for config loading, profile management, track path resolution and

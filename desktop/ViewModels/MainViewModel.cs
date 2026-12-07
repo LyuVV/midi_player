@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using MidiPlayer.Desktop.Services;
 using MidiPlayer.Models;
 using MidiPlayer.Services;
 
@@ -135,8 +136,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             var config = await _configLoader.LoadAsync();
-            ApplyConfig(config);
             await _playerController.InitializeAsync(config);
+            ApplyConfig(config);
             RefreshDevices();
             StatusText = $"Ready. {Tracks.Count} track(s) configured, {DeviceNames.Count} MIDI device(s) found.";
             _levelTimer = new System.Threading.Timer(
@@ -164,13 +165,24 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (var track in config.Tracks)
         {
             _playerController.Tracks.TryGetValue(track.Id, out var state);
+            var waveform = state?.Envelope?.Samples.ToArray()
+                ?? (state is not null ? WaveformLoader.Load(state.Path) : []);
+            _logger.LogInformation("Waveform for '{Id}': {Count} bars", track.Id, waveform.Length);
+
+            var buttons = config.NoteTriggers
+                .Where(t => t.TrackId == track.Id)
+                .Select(t => new TrackButtonViewModel(TriggerLabel(t.Action), new RelayCommand(() => ApplyTrigger(t, true))))
+                .ToList();
+            if (buttons.Count == 0)
+                buttons.Add(new TrackButtonViewModel("▶/⏸", new RelayCommand(() => TogglePlay(track.Id))));
+
             Tracks.Add(new TrackViewModel(
                 track.Id,
                 track.Name,
                 state?.BaseVolume ?? Math.Clamp(track.DefaultVolume, 0.0, 1.0),
-                state?.Envelope?.Samples.ToArray() ?? [],
-                volume => _playerController.SetVolume(track.Id, volume),
-                () => TogglePlay(track.Id)));
+                waveform,
+                buttons,
+                volume => _playerController.SetVolume(track.Id, volume)));
         }
     }
 
@@ -301,6 +313,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (duration <= TimeSpan.Zero)
                 continue;
 
+            _logger.LogInformation(
+                "Seek fader matched: {TrackId} via {Type} ch {Channel} CC {Control} -> {Percent:F0}%",
+                fader.TrackId, fader.Type, fader.Channel, fader.Control, fraction * 100.0);
             _playerController.SetPosition(
                 fader.TrackId,
                 TimeSpan.FromTicks((long)(duration.Ticks * fraction)));
@@ -332,37 +347,45 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Dispatcher.UIThread.Post(() => MasterVolume = _playerController.MasterVolume);
     }
 
+    private static string TriggerLabel(string action) => action.ToUpperInvariant() switch
+    {
+        "PLAY" => "▶",
+        "STOP" => "■",
+        "HOLD" => "⏸",
+        _ => "▶/⏸",
+    };
+
+    private void ApplyTrigger(NoteTriggerOptions trigger, bool pressed)
+    {
+        switch (trigger.Action.ToUpperInvariant())
+        {
+            case "HOLD":
+                if (pressed)
+                    _playerController.Restart(trigger.TrackId);
+                else
+                    _playerController.Pause(trigger.TrackId);
+                break;
+            case "PLAY":
+                _playerController.Play(trigger.TrackId);
+                break;
+            case "STOP":
+                _playerController.Stop(trigger.TrackId);
+                break;
+            default:
+                _playerController.TogglePlay(trigger.TrackId);
+                break;
+        }
+
+        var track = Tracks.FirstOrDefault(t => t.Id == trigger.TrackId);
+        if (track is not null && _playerController.Tracks.TryGetValue(trigger.TrackId, out var state))
+            track.IsPlaying = state.Player.IsPlaying;
+    }
+
     private void OnNoteTriggered(object? sender, NoteTriggeredEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            var trigger = e.Trigger;
-            if (!e.Pressed && trigger.Action.ToUpperInvariant() != "HOLD")
-                return;
-
-            switch (trigger.Action.ToUpperInvariant())
-            {
-                case "HOLD":
-                    if (e.Pressed)
-                        _playerController.Restart(trigger.TrackId);
-                    else
-                        _playerController.Pause(trigger.TrackId);
-                    break;
-                case "PLAY":
-                    _playerController.Play(trigger.TrackId);
-                    break;
-                case "STOP":
-                    _playerController.Stop(trigger.TrackId);
-                    break;
-                default:
-                    _playerController.TogglePlay(trigger.TrackId);
-                    break;
-            }
-
-            var track = Tracks.FirstOrDefault(t => t.Id == trigger.TrackId);
-            if (track is not null)
-                track.IsPlaying = _playerController.Tracks[trigger.TrackId].Player.IsPlaying;
-        });
+        if (!e.Pressed && e.Trigger.Action.ToUpperInvariant() != "HOLD")
+            return;
+        Dispatcher.UIThread.Post(() => ApplyTrigger(e.Trigger, e.Pressed));
     }
 
     private void StopAll()

@@ -6,6 +6,8 @@ public interface IAudioTrackPlayer : IDisposable
 
     TimeSpan Position { get; }
 
+    TimeSpan Duration { get; }
+
     void Load(string filePath);
 
     void Play();

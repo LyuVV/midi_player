@@ -158,6 +158,7 @@ public sealed class CoreServicesTests
         public bool IsPlaying { get; private set; }
         public TimeSpan PositionValue { get; private set; }
         public TimeSpan Position => PositionValue;
+        public TimeSpan Duration => TimeSpan.FromSeconds(10);
         public double Volume { get; set; } = 1.0;
         public void Load(string filePath) { }
         public void Play() => IsPlaying = true;
