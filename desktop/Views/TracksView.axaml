@@ -1,50 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
-             xmlns:views="clr-namespace:MidiPlayer.Desktop.Views"
              x:Class="MidiPlayer.Desktop.Views.TracksView"
              x:Name="Root"
              x:DataType="vm:MainViewModel">
-    <UserControl.Resources>
-        <DataTemplate x:Key="TrackCardTemplate" x:DataType="vm:TrackViewModel">
-            <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
-                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VolumeText}" VerticalAlignment="Center" />
-                    <ItemsControl Grid.Row="0" Grid.Column="2" ItemsSource="{Binding Buttons}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="4" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:TrackButtonViewModel">
-                                <Button Content="{Binding Label}"
-                                        Command="{Binding Command}"
-                                        ToolTip.Tip="{Binding Label}"
-                                        Padding="8,4" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Slider Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                            Minimum="0" Maximum="1" Value="{Binding SliderVolume, Mode=TwoWay}" />
-                    <TextBlock Grid.Row="1" Grid.Column="2"
-                               Text="{Binding IsPlaying}"
-                               VerticalAlignment="Center"
-                               FontSize="11" />
-                    <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Height="44">
-                        <views:WaveformBar Samples="{Binding Waveform}"
-                                           PositionFraction="{Binding PositionFraction}" />
-                        <Slider Minimum="0" Maximum="1" Height="44"
-                                Value="{Binding SeekPosition, Mode=TwoWay}"
-                                Opacity="0.01"
-                                PointerReleased="OnSeekPointerReleased" />
-                    </Grid>
-                </Grid>
-            </Border>
-        </DataTemplate>
-    </UserControl.Resources>
-
     <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
             <TextBlock Grid.Column="0" Text="Tracks" FontSize="26" FontWeight="Bold" />

@@ -19,15 +19,22 @@ public partial class TracksView : UserControl
     {
         base.OnDataContextChanged(e);
         if (_viewModel is not null)
+        {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.Tracks.CollectionChanged -= OnTracksCollectionChanged;
+        }
 
         _viewModel = DataContext as MainViewModel;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.Tracks.CollectionChanged += OnTracksCollectionChanged;
             RebuildGrid();
         }
     }
+
+    private void OnTracksCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
+        RebuildGrid();
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -58,14 +65,12 @@ public partial class TracksView : UserControl
             for (var r = 0; r < rows; r++)
                 TracksHost.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
 
-            if (!Resources.TryGetValue("TrackCardTemplate", out var resource) || resource is not IDataTemplate template)
-                return;
-
             for (var index = 0; index < _viewModel.Tracks.Count; index++)
             {
-                if (template.Build(null) is not Control card)
-                    continue;
-                card.DataContext = _viewModel.Tracks[index];
+                var card = new TrackCardView
+                {
+                    DataContext = _viewModel.Tracks[index],
+                };
                 Grid.SetColumn(card, (index % columns) * 2);
                 Grid.SetRow(card, index / columns);
                 TracksHost.Children.Add(card);
@@ -109,11 +114,5 @@ public partial class TracksView : UserControl
             column++;
         }
         _viewModel.SetColumnWidths(widths);
-    }
-
-    private void OnSeekPointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (sender is Slider slider && slider.DataContext is TrackViewModel track)
-            track.EndSeek();
     }
 }
