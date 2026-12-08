@@ -139,25 +139,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string SystemVolumeText => $"System: {_systemVolume.Volume * 100:F0}%";
 
-    private double _trackColumnWidth = 360.0;
-
     public int TrackColumns { get; private set; } = 1;
 
-    public double TrackColumnWidth
-    {
-        get => _trackColumnWidth;
-        set
-        {
-            var clamped = Math.Clamp(value, 200.0, 700.0);
-            if (Math.Abs(_trackColumnWidth - clamped) < 0.5)
-                return;
-            _trackColumnWidth = clamped;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(TracksMaxWidth));
-        }
-    }
+    public double[] ColumnWidths { get; private set; } = [360.0, 360.0, 360.0];
 
-    public double TracksMaxWidth => TrackColumns * TrackColumnWidth;
+    public void SetColumnWidths(IReadOnlyList<double> widths)
+    {
+        var updated = (double[])ColumnWidths.Clone();
+        for (var i = 0; i < updated.Length && i < widths.Count; i++)
+            updated[i] = Math.Clamp(widths[i], 160.0, 900.0);
+        ColumnWidths = updated;
+        OnPropertyChanged(nameof(ColumnWidths));
+    }
 
     public RelayCommand OneColumnCommand => new(() => SetColumns(1));
     public RelayCommand TwoColumnsCommand => new(() => SetColumns(2));
@@ -169,7 +162,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             return;
         TrackColumns = columns;
         OnPropertyChanged();
-        OnPropertyChanged(nameof(TracksMaxWidth));
     }
 
     public RelayCommand ToggleConnectCommand { get; }

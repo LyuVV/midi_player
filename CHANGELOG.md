@@ -11,9 +11,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - System volume slider on Windows (NAudio endpoint) and Android (`STREAM_MUSIC`).
 - Application icon on desktop and real launcher icons on Android.
 - Window title now includes the application version.
-- 1/2/3-column switch for track cards on the Tracks tab, plus a column-width
-  slider. The track area uses a finite layout width so the column count applies
-  immediately.
+- 1/2/3-column switch for track cards on the Tracks tab. Columns are laid out
+  by a generated Grid with draggable splitters; drag a divider to resize the
+  adjacent columns. The width slider was removed.
 
 ### Removed
 
