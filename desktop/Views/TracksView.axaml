@@ -5,17 +5,33 @@
              x:Class="MidiPlayer.Desktop.Views.TracksView"
              x:DataType="vm:MainViewModel">
     <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
-        <TextBlock Grid.Row="0" Text="Tracks" FontSize="26" FontWeight="Bold" />
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Text="Tracks" FontSize="26" FontWeight="Bold" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button Content="1" Command="{Binding OneColumnCommand}" ToolTip.Tip="One column" />
+                <Button Content="2" Command="{Binding TwoColumnsCommand}" ToolTip.Tip="Two columns" />
+                <Button Content="3" Command="{Binding ThreeColumnsCommand}" ToolTip.Tip="Three columns" />
+            </StackPanel>
+        </Grid>
 
         <StackPanel Grid.Row="1" Spacing="6">
             <TextBlock Text="{Binding MasterVolumeText}" FontSize="13" />
             <ProgressBar Height="10" Minimum="0" Maximum="1" Value="{Binding MasterLevelFraction}" />
             <TextBlock Text="{Binding MasterLevelText}" FontSize="12" />
-            <TextBlock Text="{Binding LastSeekText}" FontSize="12" Foreground="#BB86FC" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="System volume" FontSize="12" VerticalAlignment="Center" />
+                <Slider Width="220" Minimum="0" Maximum="1" Value="{Binding SystemVolume, Mode=TwoWay}" />
+                <TextBlock Text="{Binding SystemVolumeText}" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
         </StackPanel>
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
         <ItemsControl ItemsSource="{Binding Tracks}" Background="Transparent">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="{Binding TrackColumns}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TrackViewModel">
                     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">

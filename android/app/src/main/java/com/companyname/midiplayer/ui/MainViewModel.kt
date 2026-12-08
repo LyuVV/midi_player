@@ -1,6 +1,8 @@
 package com.companyname.midiplayer.ui
 
 import android.app.Application
+import android.content.Context
+import android.media.AudioManager
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +23,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val store = ConfigStore(application)
     private val controller = MidiController(application)
     private val audio = AudioEngine(application, store)
+    private val audioManager = application.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
     private val _config = MutableStateFlow<AppConfig>(AppConfig())
     val config: StateFlow<AppConfig> = _config
@@ -50,6 +53,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _settingsStatus = MutableStateFlow("")
     val settingsStatus: StateFlow<String> = _settingsStatus
+
+    private val _systemVolume = MutableStateFlow(
+        audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() /
+            audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    )
+    val systemVolume: StateFlow<Double> = _systemVolume
+
+    fun setSystemVolume(value: Double) {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val index = (value.coerceIn(0.0, 1.0) * max).toInt()
+        audioManager.setStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            index,
+            AudioManager.FLAG_SHOW_UI,
+        )
+        _systemVolume.value = index.toDouble() / max
+    }
 
     init {
         applyConfig(runCatching { store.load() }.getOrDefault(AppConfig()))

@@ -72,8 +72,18 @@ private fun TracksTab(vm: MainViewModel) {
     val config by vm.config.collectAsState()
     val volumes by vm.volumes.collectAsState()
     val playing by vm.playing.collectAsState()
+    val systemVolume by vm.systemVolume.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("System volume")
+            Slider(
+                value = systemVolume.toFloat(),
+                onValueChange = { vm.setSystemVolume(it.toDouble()) },
+                valueRange = 0f..1f,
+                modifier = Modifier.weight(1f),
+            )
+        }
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(config.tracks, key = { it.id }) { track ->
                 Card(modifier = Modifier.fillMaxWidth()) {

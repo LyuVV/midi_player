@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="Assets\appicon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\src\Resources\Raw\appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\src\Resources\Raw\Audio\**" Link="Audio\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

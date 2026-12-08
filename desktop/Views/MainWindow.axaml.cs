@@ -1,4 +1,7 @@
+using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using MidiPlayer.Desktop.ViewModels;
 
 namespace MidiPlayer.Desktop.Views;
@@ -15,6 +18,11 @@ public partial class MainWindow : Window
         SettingsViewModel settingsViewModel)
     {
         InitializeComponent();
+
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        Title = version is null ? "MidiPlayer" : $"MidiPlayer {version.Major}.{version.Minor}.{version.Build}";
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://MidiPlayer.Desktop/Assets/appicon.ico")));
+
         _mainViewModel = mainViewModel;
         _debugViewModel = debugViewModel;
         _settingsViewModel = settingsViewModel;

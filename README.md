@@ -98,6 +98,10 @@ Requires JDK 21 and Android SDK platform 36. Verification here: debug APK
 installed and launched on a real device; release AAB builds successfully. For
 Play/RuStore you still need to sign the AAB with your own upload key.
 
+The Tracks tab has a system-volume slider (Windows default output endpoint /
+Android `STREAM_MUSIC`) and a 1/2/3-column switch for the track cards. The
+window title shows the application version. Both platforms use the project icon.
+
 The Settings tab is a structured editor: tracks, faders, master faders and
 note/CC triggers can be added, removed and edited with dropdowns for types and
 actions, so Cyrillic look-alike typos like `СС` instead of `CC` are impossible.

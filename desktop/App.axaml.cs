@@ -38,6 +38,7 @@ public partial class App : Application
         services.AddSingleton<IAppEnvironment, DesktopAppEnvironment>();
         services.AddSingleton(typeof(ILogger<>), typeof(TraceLogger<>));
         services.AddSingleton<IMidiInputProvider, DesktopMidiInputProvider>();
+        services.AddSingleton<SystemVolumeService>();
         services.AddSingleton<MidiService>();
         services.AddSingleton<Func<IAudioTrackPlayer>>(_ => () => new WasapiAudioTrackPlayer());
         services.AddSingleton<AppConfigLoader>();

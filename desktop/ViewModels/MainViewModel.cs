@@ -15,6 +15,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly PlayerController _playerController;
     private readonly AppConfigLoader _configLoader;
     private readonly IAppEnvironment _environment;
+    private readonly SystemVolumeService _systemVolume;
     private readonly ILogger<MainViewModel> _logger;
     private string? _selectedDevice;
     private bool _isConnected;
@@ -34,12 +35,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         PlayerController playerController,
         AppConfigLoader configLoader,
         IAppEnvironment environment,
+        SystemVolumeService systemVolume,
         ILogger<MainViewModel> logger)
     {
         _midiService = midiService;
         _playerController = playerController;
         _configLoader = configLoader;
         _environment = environment;
+        _systemVolume = systemVolume;
         _logger = logger;
 
         ToggleConnectCommand = new RelayCommand(() => _ = ToggleConnectAsync());
@@ -123,7 +126,32 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string MasterLevelText { get; private set; } = "-∞ dB";
 
-    public string LastSeekText { get; private set; } = "Seek: waiting for fader";
+    public double SystemVolume
+    {
+        get => _systemVolume.Volume;
+        set
+        {
+            _systemVolume.Volume = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SystemVolumeText));
+        }
+    }
+
+    public string SystemVolumeText => $"System: {_systemVolume.Volume * 100:F0}%";
+
+    public int TrackColumns { get; private set; } = 1;
+
+    public RelayCommand OneColumnCommand => new(() => SetColumns(1));
+    public RelayCommand TwoColumnsCommand => new(() => SetColumns(2));
+    public RelayCommand ThreeColumnsCommand => new(() => SetColumns(3));
+
+    private void SetColumns(int columns)
+    {
+        if (TrackColumns == columns)
+            return;
+        TrackColumns = columns;
+        OnPropertyChanged();
+    }
 
     public RelayCommand ToggleConnectCommand { get; }
 
@@ -303,8 +331,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (hasPlayer)
             track?.SetPosition(fraction);
 
-        LastSeekText = $"Seek: {trackId} {fraction * 100:F1}% -> {target:mm\\:ss}";
-        OnPropertyChanged(nameof(LastSeekText));
     }
 
     private void ApplyPendingPosition(string trackId)
@@ -452,12 +478,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _logger.LogInformation(
                 "Encoder seek {TrackId}: dir={Dir} speed={Speed:0.000} velocity={Velocity:0.0} -> {Position}",
                 fader.TrackId, direction, fader.Speed, velocity, target);
-            var seekText = $"Seek: {fader.TrackId} {(direction > 0 ? "+" : "-")}{Math.Abs(step) * 100:0.00}% -> {target:mm\\:ss}";
-            Dispatcher.UIThread.Post(() =>
-            {
-                LastSeekText = seekText;
-                OnPropertyChanged(nameof(LastSeekText));
-            });
         }
     }
 

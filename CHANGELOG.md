@@ -8,6 +8,15 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- System volume slider on Windows (NAudio endpoint) and Android (`STREAM_MUSIC`).
+- Application icon on desktop and real launcher icons on Android.
+- Window title now includes the application version.
+- 1/2/3-column switch for track cards on the Tracks tab.
+
+### Removed
+
+- Debug `Seek: ...` overlay on the Tracks tab.
+
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
   settings. Self-contained `win-x64` publish for GitHub Releases.
