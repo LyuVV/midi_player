@@ -83,6 +83,25 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
+    public async Task ConfigLoader_PreservesUnicodePaths()
+    {
+        const string path = "D:\\Theatre\\Агата\\track.mp3";
+        var seed = $$"""
+        {
+          "Tracks": [ { "Id": "t", "Name": "T", "File": {{System.Text.Json.JsonSerializer.Serialize(path)}} } ]
+        }
+        """;
+        using var environment = CreateEnvironment(seed);
+        var loader = new AppConfigLoader(NullLogger<AppConfigLoader>.Instance, environment);
+
+        var config = await loader.LoadAsync();
+        Assert.Equal(path, config.Tracks[0].File);
+
+        await loader.SaveAsync(config);
+        Assert.Equal(path, (await loader.LoadAsync()).Tracks[0].File);
+    }
+
+    [Fact]
     public async Task ConfigLoader_NormalizesCyrillicLookalikeTypes()
     {
         const string seed = """
