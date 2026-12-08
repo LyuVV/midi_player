@@ -12,6 +12,8 @@ data class AppConfig(
     @SerialName("NoteTriggers") val noteTriggers: List<NoteTriggerOptions> = emptyList(),
     @SerialName("ScrollFaders") val scrollFaders: List<ScrollFaderOptions> = emptyList(),
     @SerialName("ExpandedSections") val expandedSections: Map<String, Boolean> = emptyMap(),
+    @SerialName("CardWidth") val cardWidth: Double = 320.0,
+    @SerialName("MonitoringEnabled") val monitoringEnabled: Boolean = true,
 )
 
 @Serializable

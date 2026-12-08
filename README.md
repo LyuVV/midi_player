@@ -98,11 +98,14 @@ Requires JDK 21 and Android SDK platform 36. Verification here: debug APK
 installed and launched on a real device; release AAB builds successfully. For
 Play/RuStore you still need to sign the AAB with your own upload key.
 
-The Tracks tab has a system-volume slider (Windows default output endpoint /
-Android `STREAM_MUSIC`). Compact track cards flow horizontally and wrap to the
-next row; their width is adjustable with the − / ➕ buttons, and each card has a
-vertical volume slider. The window title shows the application version. Both
-platforms use the project icon.
+The Tracks tab has master-volume and system-volume sliders (Windows default
+output endpoint / Android `STREAM_MUSIC`). Compact track cards flow horizontally
+and wrap to the next row; their width is adjustable with the − / ➕ buttons and
+is saved in the profile, and each card has a vertical volume slider. The window
+title shows the application version. Both platforms use the project icon.
+
+The MIDI Debug monitoring on/off button is also persisted in the profile. All
+tabs use the same visual style, and Settings sections share the same width.
 
 The Settings tab is a structured editor: tracks, faders, master faders and
 note/CC triggers can be added, removed and edited with dropdowns for types and

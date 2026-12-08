@@ -19,6 +19,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Debug `Seek: ...` overlay on the Tracks tab.
 
+### Changed
+
+- Master volume now has a slider.
+- Track card width and the monitoring on/off state are saved in the profile.
+- All tabs follow the Tracks tab style, and all Settings sections have equal
+  width.
+
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
   settings. Self-contained `win-x64` publish for GitHub Releases.

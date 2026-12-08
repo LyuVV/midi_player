@@ -115,9 +115,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public double MasterVolume
     {
         get => _masterVolume;
-        private set
+        set
         {
-            _masterVolume = value;
+            var clamped = Math.Clamp(value, 0.0, 1.0);
+            _playerController.SetMasterVolume(clamped);
+            _masterVolume = _playerController.MasterVolume;
             OnPropertyChanged();
             OnPropertyChanged(nameof(MasterVolumeText));
         }
@@ -145,14 +147,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public double CardWidth
     {
         get => _cardWidth;
-        private set
-        {
-            var clamped = Math.Clamp(value, 220.0, 600.0);
-            if (Math.Abs(_cardWidth - clamped) < 0.5)
-                return;
-            _cardWidth = clamped;
-            OnPropertyChanged();
-        }
+        private set => SetCardWidth(value);
+    }
+
+    public void SetCardWidth(double value)
+    {
+        var clamped = Math.Clamp(value, 220.0, 600.0);
+        if (Math.Abs(_cardWidth - clamped) < 0.5)
+            return;
+        _cardWidth = clamped;
+        OnPropertyChanged(nameof(CardWidth));
     }
 
     public RelayCommand ToggleConnectCommand { get; }
@@ -197,6 +201,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _configScrollFaders = config.ScrollFaders;
         _configTracks = config.Tracks;
         _midiService.Configure(config);
+        SetCardWidth(config.CardWidth > 0 ? config.CardWidth : 320.0);
 
         Tracks.Clear();
         foreach (var track in config.Tracks)

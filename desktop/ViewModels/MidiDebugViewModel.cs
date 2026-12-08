@@ -16,6 +16,7 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
     private static readonly TimeSpan FlushInterval = TimeSpan.FromMilliseconds(80);
 
     private readonly MidiService _midiService;
+    private readonly AppConfigLoader _configLoader;
     private readonly MainViewModel _mainViewModel;
     private readonly Func<IClipboard?> _clipboardProvider;
     private readonly ILogger<MidiDebugViewModel> _logger;
@@ -33,16 +34,20 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
 
     public MidiDebugViewModel(
         MidiService midiService,
+        AppConfigLoader configLoader,
         MainViewModel mainViewModel,
         Func<IClipboard?> clipboardProvider,
         ILogger<MidiDebugViewModel> logger)
     {
         _midiService = midiService;
+        _configLoader = configLoader;
         _mainViewModel = mainViewModel;
         _clipboardProvider = clipboardProvider;
         _logger = logger;
+        _isMonitoring = configLoader.CurrentConfig?.MonitoringEnabled ?? true;
 
         _midiService.ActivityObserved += OnActivityObserved;
+        _configLoader.ConfigChanged += OnConfigChanged;
         _mainViewModel.PropertyChanged += OnMainPropertyChanged;
 
         ToggleMonitoringCommand = new RelayCommand(() => IsMonitoring = !IsMonitoring);
@@ -60,10 +65,37 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
         {
             if (_isMonitoring == value)
                 return;
-            _isMonitoring = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(MonitorButtonText));
-            OnPropertyChanged(nameof(MonitorAccessibilityText));
+            SetMonitoring(value);
+            _ = PersistMonitoringAsync();
+        }
+    }
+
+    private void SetMonitoring(bool value)
+    {
+        if (_isMonitoring == value)
+            return;
+        _isMonitoring = value;
+        OnPropertyChanged(nameof(IsMonitoring));
+        OnPropertyChanged(nameof(MonitorButtonText));
+        OnPropertyChanged(nameof(MonitorAccessibilityText));
+    }
+
+    private void OnConfigChanged(object? sender, MidiPlayer.Models.AppConfig config) =>
+        SetMonitoring(config.MonitoringEnabled);
+
+    private async Task PersistMonitoringAsync()
+    {
+        try
+        {
+            var config = _configLoader.CurrentConfig;
+            if (config is null)
+                return;
+            config.MonitoringEnabled = IsMonitoring;
+            await _configLoader.SaveAsync(config);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to persist monitoring state");
         }
     }
 
@@ -235,6 +267,7 @@ public sealed class MidiDebugViewModel : INotifyPropertyChanged, IDisposable
         _flushTimer?.Dispose();
         _flushTimer = null;
         _midiService.ActivityObserved -= OnActivityObserved;
+        _configLoader.ConfigChanged -= OnConfigChanged;
         _mainViewModel.PropertyChanged -= OnMainPropertyChanged;
     }
 

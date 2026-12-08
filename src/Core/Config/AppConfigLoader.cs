@@ -29,11 +29,18 @@ public sealed class AppConfigLoader
 
     public string ActiveProfile => _activeProfile;
 
+    public AppConfig? CurrentConfig { get; private set; }
+
+    public event EventHandler<AppConfig>? ConfigChanged;
+
     public async Task<AppConfig> LoadAsync()
     {
         await EnsureSeededAsync();
         _activeProfile = ReadActiveProfile();
-        return await ReadProfileAsync(_activeProfile);
+        var config = await ReadProfileAsync(_activeProfile);
+        CurrentConfig = config;
+        ConfigChanged?.Invoke(this, config);
+        return config;
     }
 
     public async Task<IReadOnlyList<string>> GetProfileNamesAsync()
@@ -97,6 +104,7 @@ public sealed class AppConfigLoader
 
         _activeProfile = DefaultProfileName;
         File.WriteAllText(GetActiveProfilePath(), DefaultProfileName);
+        await LoadAsync();
         _logger.LogInformation("Reset active profile to shipped defaults");
     }
 
@@ -104,6 +112,8 @@ public sealed class AppConfigLoader
     {
         await EnsureSeededAsync();
         await WriteProfileAsync(_activeProfile, config);
+        CurrentConfig = config;
+        ConfigChanged?.Invoke(this, config);
         _logger.LogInformation("Configuration saved to profile '{Name}'", _activeProfile);
     }
 

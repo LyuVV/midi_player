@@ -15,6 +15,10 @@ public sealed class AppConfig
     public ScrollFaderOptions[] ScrollFaders { get; set; } = [];
 
     public Dictionary<string, bool> ExpandedSections { get; set; } = [];
+
+    public double CardWidth { get; set; } = 320.0;
+
+    public bool MonitoringEnabled { get; set; } = true;
 }
 
 public sealed class ScrollFaderOptions

@@ -312,6 +312,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         NoteTriggers = NoteTriggers.ToArray(),
         ScrollFaders = ScrollFaders.ToArray(),
         ExpandedSections = new Dictionary<string, bool>(_expandedSections),
+        CardWidth = _mainViewModel.CardWidth,
+        MonitoringEnabled = _configLoader.CurrentConfig?.MonitoringEnabled ?? true,
     };
 
     private async Task RefreshProfileNamesAsync()

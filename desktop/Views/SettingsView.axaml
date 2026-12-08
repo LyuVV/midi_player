@@ -5,9 +5,10 @@
              x:Class="MidiPlayer.Desktop.Views.SettingsView"
              x:Name="Root"
              x:DataType="vm:SettingsViewModel">
-    <Grid RowDefinitions="Auto,*" RowSpacing="6">
+    <Grid Margin="20" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <TextBlock Grid.Row="0" Text="Settings" FontSize="26" FontWeight="Bold" />
 
-        <Border Grid.Row="0" BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10">
+        <Border Grid.Row="1" BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
             <StackPanel Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="Save and Apply" Command="{Binding SaveCommand}" />
@@ -18,181 +19,174 @@
             </StackPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Spacing="8">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10">
 
                 <Expander Header="Profiles" IsExpanded="{Binding ProfilesExpanded}">
-                    <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-                            <ComboBox Grid.Column="0" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding ActiveProfile}" />
-                            <TextBox Grid.Column="1" Width="150" PlaceholderText="New profile" Text="{Binding NewProfileName}" />
-                            <Button Grid.Column="2" Content="Create" Command="{Binding CreateProfileCommand}" />
-                            <Button Grid.Column="3" Content="Delete" Command="{Binding DeleteProfileCommand}" />
-                        </Grid>
-                        <Button Content="Open profiles folder" Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left" />
-                        <TextBlock Text="Channels are 0-based: 0 = MIDI channel 1, -1 = any."
-                                   FontSize="11" Foreground="#9CA3AF" />
-                    </StackPanel>
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                <ComboBox Grid.Column="0" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding ActiveProfile}" />
+                                <TextBox Grid.Column="1" Width="150" PlaceholderText="New profile" Text="{Binding NewProfileName}" />
+                                <Button Grid.Column="2" Content="Create" Command="{Binding CreateProfileCommand}" />
+                                <Button Grid.Column="3" Content="Delete" Command="{Binding DeleteProfileCommand}" />
+                            </Grid>
+                            <Button Content="Open profiles folder" Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left" />
+                            <TextBlock Text="Channels are 0-based: 0 = MIDI channel 1, -1 = any."
+                                       FontSize="11" Foreground="#9CA3AF" />
+                        </StackPanel>
+                    </Border>
                 </Expander>
 
                 <Expander Header="Tracks" IsExpanded="{Binding TracksExpanded}">
-                    <StackPanel Spacing="6">
-                        <ItemsControl ItemsSource="{Binding Tracks}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:TrackOptions">
-                                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <StackPanel Spacing="6">
-                                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
-                                                <TextBox Grid.Column="1" Text="{Binding Name}" PlaceholderText="Name" />
-                                                <Button Grid.Column="2" Content="✖"
-                                                        Command="{Binding #Root.DataContext.RemoveTrackCommand}"
-                                                        CommandParameter="{Binding .}" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding File}" PlaceholderText="Audio file" LostFocus="OnFileLostFocus" />
-                                                <Button Grid.Column="1" Content="Browse…" Click="OnBrowseAudioClicked" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding DefaultVolume}" PlaceholderText="Default volume 0-1" />
-                                                <CheckBox Grid.Column="1" Content="Loop" IsChecked="{Binding Loop}" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Add track" Command="{Binding AddTrackCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <ItemsControl ItemsSource="{Binding Tracks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:TrackOptions">
+                                        <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding Id}" PlaceholderText="Id" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Name}" PlaceholderText="Name" />
+                                                    <Button Grid.Column="2" Content="✖"
+                                                            Command="{Binding #Root.DataContext.RemoveTrackCommand}"
+                                                            CommandParameter="{Binding .}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding File}" PlaceholderText="Audio file" LostFocus="OnFileLostFocus" />
+                                                    <Button Grid.Column="1" Content="Browse…" Click="OnBrowseAudioClicked" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding DefaultVolume}" PlaceholderText="Default volume 0-1" />
+                                                    <CheckBox Grid.Column="1" Content="Loop" IsChecked="{Binding Loop}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Add track" Command="{Binding AddTrackCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
                 </Expander>
 
                 <Expander Header="Faders (track volume)" IsExpanded="{Binding FadersExpanded}">
-                    <StackPanel Spacing="6">
-                        <ItemsControl ItemsSource="{Binding Faders}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:FaderOptions">
-                                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <StackPanel Spacing="6">
-                                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
-                                                <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
-                                                          SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
-                                                <Button Grid.Column="2" Content="✖"
-                                                        Command="{Binding #Root.DataContext.RemoveFaderCommand}"
-                                                        CommandParameter="{Binding .}" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding Control}" PlaceholderText="CC number" />
-                                                <ComboBox Grid.Column="1" ItemsSource="{Binding #Root.DataContext.TrackIds}"
-                                                          SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding MinVolume}" PlaceholderText="Min volume" />
-                                                <TextBox Grid.Column="1" Text="{Binding MaxVolume}" PlaceholderText="Max volume" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Add fader" Command="{Binding AddFaderCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <ItemsControl ItemsSource="{Binding Faders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:FaderOptions">
+                                        <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
+                                                    <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}" SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
+                                                    <Button Grid.Column="2" Content="✖" Command="{Binding #Root.DataContext.RemoveFaderCommand}" CommandParameter="{Binding .}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding Control}" PlaceholderText="CC number" />
+                                                    <ComboBox Grid.Column="1" ItemsSource="{Binding #Root.DataContext.TrackIds}" SelectedItem="{Binding TrackId, Mode=TwoWay}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding MinVolume}" PlaceholderText="Min volume" />
+                                                    <TextBox Grid.Column="1" Text="{Binding MaxVolume}" PlaceholderText="Max volume" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Add fader" Command="{Binding AddFaderCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
                 </Expander>
 
                 <Expander Header="Master faders (all tracks)" IsExpanded="{Binding MasterFadersExpanded}">
-                    <StackPanel Spacing="6">
-                        <ItemsControl ItemsSource="{Binding MasterFaders}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:FaderOptions">
-                                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <StackPanel Spacing="6">
-                                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
-                                                <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
-                                                          SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
-                                                <Button Grid.Column="2" Content="✖"
-                                                        Command="{Binding #Root.DataContext.RemoveMasterFaderCommand}"
-                                                        CommandParameter="{Binding .}" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding Control}" PlaceholderText="CC number" />
-                                                <ComboBox Grid.Column="1" ItemsSource="{Binding #Root.DataContext.TrackIds}"
-                                                          SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding MinVolume}" PlaceholderText="Min volume" />
-                                                <TextBox Grid.Column="1" Text="{Binding MaxVolume}" PlaceholderText="Max volume" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Add master fader" Command="{Binding AddMasterFaderCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <ItemsControl ItemsSource="{Binding MasterFaders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:FaderOptions">
+                                        <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
+                                                    <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}" SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
+                                                    <Button Grid.Column="2" Content="✖" Command="{Binding #Root.DataContext.RemoveMasterFaderCommand}" CommandParameter="{Binding .}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding Control}" PlaceholderText="CC number" />
+                                                    <ComboBox Grid.Column="1" ItemsSource="{Binding #Root.DataContext.TrackIds}" SelectedItem="{Binding TrackId, Mode=TwoWay}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding MinVolume}" PlaceholderText="Min volume" />
+                                                    <TextBox Grid.Column="1" Text="{Binding MaxVolume}" PlaceholderText="Max volume" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Add master fader" Command="{Binding AddMasterFaderCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
                 </Expander>
 
                 <Expander Header="Note / CC triggers (buttons)" IsExpanded="{Binding TriggersExpanded}">
-                    <StackPanel Spacing="6">
-                        <ItemsControl ItemsSource="{Binding NoteTriggers}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:NoteTriggerOptions">
-                                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <StackPanel Spacing="6">
-                                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
-                                                <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.TriggerTypes}"
-                                                          SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
-                                                <Button Grid.Column="2" Content="✖"
-                                                        Command="{Binding #Root.DataContext.RemoveTriggerCommand}"
-                                                        CommandParameter="{Binding .}" />
-                                            </Grid>
-                                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-                                                <TextBox Grid.Column="0" Text="{Binding Note}" PlaceholderText="Note number" />
-                                                <TextBox Grid.Column="1" Text="{Binding Control}" PlaceholderText="CC number" />
-                                                <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.DataContext.TrackIds}"
-                                                          SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            </Grid>
-                                            <ComboBox ItemsSource="{Binding #Root.DataContext.Actions}"
-                                                      SelectedItem="{Binding Action, Mode=TwoWay}" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Add trigger" Command="{Binding AddTriggerCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <ItemsControl ItemsSource="{Binding NoteTriggers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:NoteTriggerOptions">
+                                        <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="6">
+                                                    <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.TriggerTypes}" SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (-1 any)" />
+                                                    <Button Grid.Column="2" Content="✖" Command="{Binding #Root.DataContext.RemoveTriggerCommand}" CommandParameter="{Binding .}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                                                    <TextBox Grid.Column="0" Text="{Binding Note}" PlaceholderText="Note number" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Control}" PlaceholderText="CC number" />
+                                                    <ComboBox Grid.Column="2" ItemsSource="{Binding #Root.DataContext.TrackIds}" SelectedItem="{Binding TrackId, Mode=TwoWay}" />
+                                                </Grid>
+                                                <ComboBox ItemsSource="{Binding #Root.DataContext.Actions}" SelectedItem="{Binding Action, Mode=TwoWay}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Add trigger" Command="{Binding AddTriggerCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
                 </Expander>
 
-                <Expander Header="Track seek faders (scrub playback)" IsExpanded="{Binding ScrollFadersExpanded}">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Encoder input: direction and tick rate are used, not the absolute value. Speed scales each step (base 1% of track). Faster ticks seek faster; playback is not stopped."
-                                   TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
-                        <ItemsControl ItemsSource="{Binding ScrollFaders}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:ScrollFaderOptions">
-                                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
-                                        <Grid ColumnDefinitions="*,*,*,*,*,Auto,Auto" ColumnSpacing="6">
-                                            <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}"
-                                                      SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                            <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (0-15, -1 any)" />
-                                            <TextBox Grid.Column="2" Text="{Binding Control}" PlaceholderText="CC number" />
-                                            <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.DataContext.TrackIds}"
-                                                      SelectedItem="{Binding TrackId, Mode=TwoWay}" />
-                                            <TextBox Grid.Column="4" Text="{Binding Speed}" PlaceholderText="Speed" />
-                                            <Button Grid.Column="5" Content="Learn"
-                                                    Command="{Binding #Root.DataContext.LearnSeekFaderCommand}"
-                                                    CommandParameter="{Binding .}" />
-                                            <Button Grid.Column="6" Content="✖"
-                                                    Command="{Binding #Root.DataContext.RemoveScrollFaderCommand}"
-                                                    CommandParameter="{Binding .}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Add seek fader" Command="{Binding AddScrollFaderCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                <Expander Header="Track seek faders (encoder)" IsExpanded="{Binding ScrollFadersExpanded}">
+                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Encoder input: direction and tick rate are used, not the absolute value. Speed scales each step (base 1% of track)."
+                                       TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
+                            <ItemsControl ItemsSource="{Binding ScrollFaders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ScrollFaderOptions">
+                                        <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="*,*,*,*,*,Auto,Auto" ColumnSpacing="6">
+                                                <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}" SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                                <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (0-15, -1 any)" />
+                                                <TextBox Grid.Column="2" Text="{Binding Control}" PlaceholderText="CC number" />
+                                                <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.DataContext.TrackIds}" SelectedItem="{Binding TrackId, Mode=TwoWay}" />
+                                                <TextBox Grid.Column="4" Text="{Binding Speed}" PlaceholderText="Speed" />
+                                                <Button Grid.Column="5" Content="Learn" Command="{Binding #Root.DataContext.LearnSeekFaderCommand}" CommandParameter="{Binding .}" />
+                                                <Button Grid.Column="6" Content="✖" Command="{Binding #Root.DataContext.RemoveScrollFaderCommand}" CommandParameter="{Binding .}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Add seek fader" Command="{Binding AddScrollFaderCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
                 </Expander>
 
             </StackPanel>

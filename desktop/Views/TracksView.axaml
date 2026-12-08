@@ -15,6 +15,7 @@
 
         <StackPanel Grid.Row="1" Spacing="6">
             <TextBlock Text="{Binding MasterVolumeText}" FontSize="13" />
+            <Slider Minimum="0" Maximum="1" Value="{Binding MasterVolume, Mode=TwoWay}" />
             <ProgressBar Height="10" Minimum="0" Maximum="1" Value="{Binding MasterLevelFraction}" />
             <TextBlock Text="{Binding MasterLevelText}" FontSize="12" />
             <StackPanel Orientation="Horizontal" Spacing="8">
