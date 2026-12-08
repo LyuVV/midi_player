@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
              xmlns:views="clr-namespace:MidiPlayer.Desktop.Views"
              x:Class="MidiPlayer.Desktop.Views.TracksView"
+             x:Name="Root"
              x:DataType="vm:MainViewModel">
     <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
@@ -11,6 +12,9 @@
                 <Button Content="1" Command="{Binding OneColumnCommand}" ToolTip.Tip="One column" />
                 <Button Content="2" Command="{Binding TwoColumnsCommand}" ToolTip.Tip="Two columns" />
                 <Button Content="3" Command="{Binding ThreeColumnsCommand}" ToolTip.Tip="Three columns" />
+                <Slider Width="120" Minimum="200" Maximum="700"
+                        Value="{Binding TrackColumnWidth, Mode=TwoWay}"
+                        ToolTip.Tip="Column width" />
             </StackPanel>
         </Grid>
 
@@ -25,8 +29,8 @@
             </StackPanel>
         </StackPanel>
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-        <ItemsControl ItemsSource="{Binding Tracks}" Background="Transparent">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding Tracks}" Background="Transparent" MaxWidth="{Binding TracksMaxWidth}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <UniformGrid Columns="{Binding TrackColumns}" />
