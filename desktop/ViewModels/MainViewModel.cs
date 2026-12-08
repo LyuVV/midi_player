@@ -29,6 +29,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private FaderOptions[] _configMasterFaders = [];
     private ScrollFaderOptions[] _configScrollFaders = [];
     private TrackOptions[] _configTracks = [];
+    private double _cardWidth = 320.0;
 
     public MainViewModel(
         MidiService midiService,
@@ -48,6 +49,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ToggleConnectCommand = new RelayCommand(() => _ = ToggleConnectAsync());
         StopAllCommand = new RelayCommand(StopAll);
         RefreshDevicesCommand = new RelayCommand(RefreshDevices);
+        IncreaseCardWidthCommand = new RelayCommand(() => CardWidth += 40);
+        DecreaseCardWidthCommand = new RelayCommand(() => CardWidth -= 40);
 
         _midiService.FaderValueChanged += OnFaderValueChanged;
         _midiService.NoteTriggered += OnNoteTriggered;
@@ -139,36 +142,24 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public string SystemVolumeText => $"System: {_systemVolume.Volume * 100:F0}%";
 
-    public int TrackColumns { get; private set; } = 1;
-
-    public double[] ColumnWidths { get; private set; } = [360.0, 360.0, 360.0];
-
-    public void SetColumnWidths(IReadOnlyList<double> widths)
+    public double CardWidth
     {
-        var updated = (double[])ColumnWidths.Clone();
-        for (var i = 0; i < updated.Length && i < widths.Count; i++)
-            updated[i] = Math.Clamp(widths[i], 160.0, 900.0);
-        ColumnWidths = updated;
-        OnPropertyChanged(nameof(ColumnWidths));
-    }
-
-    public RelayCommand OneColumnCommand => new(() => SetColumns(1));
-    public RelayCommand TwoColumnsCommand => new(() => SetColumns(2));
-    public RelayCommand ThreeColumnsCommand => new(() => SetColumns(3));
-
-    private void SetColumns(int columns)
-    {
-        if (TrackColumns == columns)
-            return;
-        TrackColumns = columns;
-        OnPropertyChanged();
+        get => _cardWidth;
+        private set
+        {
+            var clamped = Math.Clamp(value, 220.0, 600.0);
+            if (Math.Abs(_cardWidth - clamped) < 0.5)
+                return;
+            _cardWidth = clamped;
+            OnPropertyChanged();
+        }
     }
 
     public RelayCommand ToggleConnectCommand { get; }
-
     public RelayCommand StopAllCommand { get; }
-
     public RelayCommand RefreshDevicesCommand { get; }
+    public RelayCommand IncreaseCardWidthCommand { get; }
+    public RelayCommand DecreaseCardWidthCommand { get; }
 
     public async Task InitializeAsync()
     {
@@ -213,7 +204,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _playerController.Tracks.TryGetValue(track.Id, out var state);
             var waveform = state?.Envelope?.Samples.ToArray()
                 ?? (state is not null ? WaveformLoader.Load(state.Path) : []);
-            _logger.LogInformation("Waveform for '{Id}': {Count} bars", track.Id, waveform.Length);
 
             var buttons = config.NoteTriggers
                 .Where(t => t.TrackId == track.Id)
@@ -317,41 +307,46 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             RefreshDevices();
         });
 
-    private void SeekTrack(string trackId, double fraction)
+    private static string TriggerLabel(string action) => action.ToUpperInvariant() switch
     {
-        var duration = _playerController.GetDuration(trackId);
-        if (duration <= TimeSpan.Zero)
+        "PLAY" => "▶",
+        "STOP" => "■",
+        "HOLD" => "⏸",
+        _ => "▶/⏸",
+    };
+
+    private void ApplyTrigger(NoteTriggerOptions trigger, bool pressed)
+    {
+        ApplyPendingPosition(trigger.TrackId);
+        switch (trigger.Action.ToUpperInvariant())
         {
-            var configured = _configTracks.FirstOrDefault(t => t.Id == trackId);
-            if (configured is not null)
-            {
-                var path = ResolveAudioPath(configured.File);
-                if (path is not null)
-                    duration = WaveformLoader.GetDuration(path);
-            }
+            case "HOLD":
+                if (pressed)
+                    _playerController.Restart(trigger.TrackId);
+                else
+                    _playerController.Pause(trigger.TrackId);
+                break;
+            case "PLAY":
+                _playerController.Play(trigger.TrackId);
+                break;
+            case "STOP":
+                _playerController.Stop(trigger.TrackId);
+                break;
+            default:
+                _playerController.TogglePlay(trigger.TrackId);
+                break;
         }
-        if (duration <= TimeSpan.Zero)
-            return;
 
-        var target = TimeSpan.FromTicks((long)(duration.Ticks * Math.Clamp(fraction, 0.0, 1.0)));
-        var track = Tracks.FirstOrDefault(t => t.Id == trackId);
-        var hasPlayer = _playerController.Tracks.ContainsKey(trackId);
-        if (hasPlayer)
-            _playerController.SetPosition(trackId, target);
-        track?.SetPendingPosition(target, fraction);
-        if (hasPlayer)
-            track?.SetPosition(fraction);
-
+        var track = Tracks.FirstOrDefault(t => t.Id == trigger.TrackId);
+        if (track is not null && _playerController.Tracks.TryGetValue(trigger.TrackId, out var state))
+            track.IsPlaying = state.Player.IsPlaying;
     }
 
-    private void ApplyPendingPosition(string trackId)
+    private void OnNoteTriggered(object? sender, NoteTriggeredEventArgs e)
     {
-        var track = Tracks.FirstOrDefault(t => t.Id == trackId);
-        if (track?.PendingPosition is not TimeSpan pending)
+        if (!e.Pressed && e.Trigger.Action.ToUpperInvariant() != "HOLD")
             return;
-
-        _playerController.SetPosition(trackId, pending);
-        track.ClearPendingPosition();
+        Dispatcher.UIThread.Post(() => ApplyTrigger(e.Trigger, e.Pressed));
     }
 
     private void TogglePlay(string trackId)
@@ -365,8 +360,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ApplyPendingPosition(trackId);
         _playerController.TogglePlay(trackId);
         var track = Tracks.FirstOrDefault(t => t.Id == trackId);
-        if (track is not null)
-            track.IsPlaying = _playerController.Tracks[trackId].Player.IsPlaying;
+        if (track is not null && _playerController.Tracks.TryGetValue(trackId, out var state))
+            track.IsPlaying = state.Player.IsPlaying;
+    }
+
+    private void StopAll()
+    {
+        _playerController.StopAll();
+        foreach (var track in Tracks)
+            track.IsPlaying = false;
+        SetInfo("All tracks stopped.");
     }
 
     private void OnActivityObserved(object? sender, MidiActivity activity)
@@ -421,7 +424,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _lastSeekStates.TryGetValue(key, out var last);
             _lastSeekStates[key] = (value, now);
 
-            // Encoder: direction and tick rate matter, the absolute value does not.
             int direction;
             double magnitude;
             if (isPitchBend)
@@ -481,8 +483,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
             if (hasPlayer)
                 _playerController.SetPosition(fader.TrackId, target);
-            else
-                track?.SetPendingPosition(target, fraction);
+            track?.SetPendingPosition(target, fraction);
             if (hasPlayer)
                 track?.SetPosition(fraction);
 
@@ -490,6 +491,42 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 "Encoder seek {TrackId}: dir={Dir} speed={Speed:0.000} velocity={Velocity:0.0} -> {Position}",
                 fader.TrackId, direction, fader.Speed, velocity, target);
         }
+    }
+
+    private void SeekTrack(string trackId, double fraction)
+    {
+        var duration = _playerController.GetDuration(trackId);
+        if (duration <= TimeSpan.Zero)
+        {
+            var configured = _configTracks.FirstOrDefault(t => t.Id == trackId);
+            if (configured is not null)
+            {
+                var path = ResolveAudioPath(configured.File);
+                if (path is not null)
+                    duration = WaveformLoader.GetDuration(path);
+            }
+        }
+        if (duration <= TimeSpan.Zero)
+            return;
+
+        var target = TimeSpan.FromTicks((long)(duration.Ticks * Math.Clamp(fraction, 0.0, 1.0)));
+        var track = Tracks.FirstOrDefault(t => t.Id == trackId);
+        var hasPlayer = _playerController.Tracks.ContainsKey(trackId);
+        if (hasPlayer)
+            _playerController.SetPosition(trackId, target);
+        track?.SetPendingPosition(target, fraction);
+        if (hasPlayer)
+            track?.SetPosition(fraction);
+    }
+
+    private void ApplyPendingPosition(string trackId)
+    {
+        var track = Tracks.FirstOrDefault(t => t.Id == trackId);
+        if (track?.PendingPosition is not TimeSpan pending)
+            return;
+
+        _playerController.SetPosition(trackId, pending);
+        track.ClearPendingPosition();
     }
 
     private void OnFaderValueChanged(object? sender, FaderValueChangedEventArgs e)
@@ -504,7 +541,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Dispatcher.UIThread.Post(() =>
         {
             track.Volume = volume;
-            track.IsPlaying = _playerController.Tracks[e.TrackId].Player.IsPlaying;
+            track.IsPlaying = _playerController.Tracks.TryGetValue(e.TrackId, out var state) && state.Player.IsPlaying;
         });
     }
 
@@ -514,56 +551,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         var value = fader is null ? e.Value : fader.MinVolume + e.Value * (fader.MaxVolume - fader.MinVolume);
         _playerController.SetMasterVolume(value);
         Dispatcher.UIThread.Post(() => MasterVolume = _playerController.MasterVolume);
-    }
-
-    private static string TriggerLabel(string action) => action.ToUpperInvariant() switch
-    {
-        "PLAY" => "▶",
-        "STOP" => "■",
-        "HOLD" => "⏸",
-        _ => "▶/⏸",
-    };
-
-    private void ApplyTrigger(NoteTriggerOptions trigger, bool pressed)
-    {
-        ApplyPendingPosition(trigger.TrackId);
-        switch (trigger.Action.ToUpperInvariant())
-        {
-            case "HOLD":
-                if (pressed)
-                    _playerController.Restart(trigger.TrackId);
-                else
-                    _playerController.Pause(trigger.TrackId);
-                break;
-            case "PLAY":
-                _playerController.Play(trigger.TrackId);
-                break;
-            case "STOP":
-                _playerController.Stop(trigger.TrackId);
-                break;
-            default:
-                _playerController.TogglePlay(trigger.TrackId);
-                break;
-        }
-
-        var track = Tracks.FirstOrDefault(t => t.Id == trigger.TrackId);
-        if (track is not null && _playerController.Tracks.TryGetValue(trigger.TrackId, out var state))
-            track.IsPlaying = state.Player.IsPlaying;
-    }
-
-    private void OnNoteTriggered(object? sender, NoteTriggeredEventArgs e)
-    {
-        if (!e.Pressed && e.Trigger.Action.ToUpperInvariant() != "HOLD")
-            return;
-        Dispatcher.UIThread.Post(() => ApplyTrigger(e.Trigger, e.Pressed));
-    }
-
-    private void StopAll()
-    {
-        _playerController.StopAll();
-        foreach (var track in Tracks)
-            track.IsPlaying = false;
-        SetInfo("All tracks stopped.");
     }
 
     private void SetInfo(string message)
@@ -589,6 +576,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _midiService.DeviceListChanged -= OnDeviceListChanged;
         _midiService.Dispose();
         _playerController.Dispose();
+        _systemVolume.Dispose();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

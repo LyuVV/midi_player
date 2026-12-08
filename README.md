@@ -99,9 +99,10 @@ installed and launched on a real device; release AAB builds successfully. For
 Play/RuStore you still need to sign the AAB with your own upload key.
 
 The Tracks tab has a system-volume slider (Windows default output endpoint /
-Android `STREAM_MUSIC`) and a 1/2/3-column switch for the track cards. Drag the
-divider between columns to resize them. The window title shows the application
-version. Both platforms use the project icon.
+Android `STREAM_MUSIC`). Compact track cards flow horizontally and wrap to the
+next row; their width is adjustable with the − / ➕ buttons, and each card has a
+vertical volume slider. The window title shows the application version. Both
+platforms use the project icon.
 
 The Settings tab is a structured editor: tracks, faders, master faders and
 note/CC triggers can be added, removed and edited with dropdowns for types and

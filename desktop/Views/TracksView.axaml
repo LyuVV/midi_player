@@ -8,9 +8,8 @@
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
             <TextBlock Grid.Column="0" Text="Tracks" FontSize="26" FontWeight="Bold" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                <Button Content="1" Command="{Binding OneColumnCommand}" ToolTip.Tip="One column" />
-                <Button Content="2" Command="{Binding TwoColumnsCommand}" ToolTip.Tip="Two columns" />
-                <Button Content="3" Command="{Binding ThreeColumnsCommand}" ToolTip.Tip="Three columns" />
+                <Button Content="−" Command="{Binding DecreaseCardWidthCommand}" ToolTip.Tip="Smaller cards" />
+                <Button Content="➕" Command="{Binding IncreaseCardWidthCommand}" ToolTip.Tip="Larger cards" />
             </StackPanel>
         </Grid>
 
@@ -26,7 +25,7 @@
         </StackPanel>
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid x:Name="TracksHost" Margin="0,0,6,0" />
+            <WrapPanel x:Name="TracksPanel" Margin="0,0,6,0" />
         </ScrollViewer>
 
         <StackPanel Grid.Row="3" Spacing="6">
