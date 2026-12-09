@@ -16,11 +16,10 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TrackButtonViewModel">
-                        <Button Content="{Binding Label}"
-                                PointerPressed="OnTriggerPointerPressed"
-                                PointerReleased="OnTriggerPointerReleased"
-                                PointerCaptureLost="OnTriggerPointerCaptureLost"
-                                Padding="6,2" FontSize="11" />
+                        <views:TriggerButton Content="{Binding Label}"
+                                             PressedCommand="{Binding PressedCommand}"
+                                             ReleasedCommand="{Binding ReleasedCommand}"
+                                             Padding="6,2" FontSize="11" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

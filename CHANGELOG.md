@@ -24,7 +24,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Master volume now has a slider and its level meter works for MP3 tracks by
   using the generated waveform instead of WAV-only RMS data.
 - Hold buttons play while held and stop on release, both from MIDI and from the
-  UI (pointer press/release/capture lost).
+  UI. Press/release are handled at the window level with `handledEventsToo` so
+  the button's own click logic cannot swallow or duplicate them.
 - Track card width and the monitoring on/off state are saved in the profile.
 - All tabs follow the Tracks tab style, and all Settings sections have equal
   width. Window no longer has a minimum width.

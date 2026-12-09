@@ -1,5 +1,7 @@
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using MidiPlayer.Desktop.ViewModels;
@@ -32,6 +34,8 @@ public partial class MainWindow : Window
         DebugView.DataContext = debugViewModel;
         SettingsView.DataContext = settingsViewModel;
 
+        AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Bubble, true);
+        AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Bubble, true);
         Loaded += OnLoaded;
         Closing += OnClosing;
     }
@@ -40,6 +44,32 @@ public partial class MainWindow : Window
     {
         await _mainViewModel.InitializeAsync();
         await _settingsViewModel.LoadAsync();
+    }
+
+    private static TriggerButton? FindTriggerButton(object? source)
+    {
+        var control = source as Control;
+        while (control is not null)
+        {
+            if (control is TriggerButton button)
+                return button;
+            control = control.Parent as Control;
+        }
+        return null;
+    }
+
+    private void OnPointerPressed(object? sender, PointerEventArgs e)
+    {
+        var button = FindTriggerButton(e.Source);
+        if (button?.PressedCommand?.CanExecute(null) == true)
+            button.PressedCommand.Execute(null);
+    }
+
+    private void OnPointerReleased(object? sender, PointerEventArgs e)
+    {
+        var button = FindTriggerButton(e.Source);
+        if (button?.ReleasedCommand?.CanExecute(null) == true)
+            button.ReleasedCommand.Execute(null);
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
