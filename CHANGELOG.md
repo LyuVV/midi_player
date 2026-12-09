@@ -43,6 +43,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Android UI now mirrors the desktop layout: top status bar, four tabs with the
   same headers, adaptive grid of compact track cards with vertical volume and
   seek progress, and card-style sections in Settings.
+- Android visual pass: readable light text on dark cards, explicit colors for
+  all text, smaller paddings/fonts and removal of redundant diagnostics from
+  the Track/Setup screens for compact phone layout.
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
