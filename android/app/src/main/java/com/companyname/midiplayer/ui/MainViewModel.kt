@@ -15,6 +15,7 @@ import com.companyname.midiplayer.config.TrackOptions
 import com.companyname.midiplayer.midi.MidiController
 import com.companyname.midiplayer.midi.MidiKind
 import com.companyname.midiplayer.midi.MidiMessage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -52,6 +53,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _positions = MutableStateFlow<Map<String, Float>>(emptyMap())
     val positions: StateFlow<Map<String, Float>> = _positions
+
+    private val _waveforms = MutableStateFlow<Map<String, FloatArray>>(emptyMap())
+    val waveforms: StateFlow<Map<String, FloatArray>> = _waveforms
 
     fun refreshPositions() {
         _positions.value = _config.value.tracks.associate { track ->
@@ -286,6 +290,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _volumes.value = config.tracks.associate { it.id to it.defaultVolume.coerceIn(0.0, 1.0) }
         _playing.value = config.tracks.associate { it.id to false }
         _settingsText.value = store.serialize(config)
+        viewModelScope.launch(Dispatchers.Default) {
+            _waveforms.value = config.tracks.associate { it.id to audio.getWaveform(it.id) }
+        }
     }
 
     private fun refreshPlaying() {

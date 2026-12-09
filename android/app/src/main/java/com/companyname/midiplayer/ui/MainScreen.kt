@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -115,6 +116,7 @@ private fun TracksTab(vm: MainViewModel) {
     val systemVolume by vm.systemVolume.collectAsState()
     val masterVolume by vm.masterVolume.collectAsState()
     val connected by vm.isConnected.collectAsState()
+    val waveforms by vm.waveforms.collectAsState()
 
     LaunchedEffect(Unit) {
         while (true) { vm.refreshPositions(); delay(120) }
@@ -137,7 +139,8 @@ private fun TracksTab(vm: MainViewModel) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(config.tracks, key = { it.id }) { track ->
-                TrackCard(vm, track, volumes[track.id] ?: track.defaultVolume, positions[track.id] ?: 0f)
+                TrackCard(vm, track, volumes[track.id] ?: track.defaultVolume,
+                    positions[track.id] ?: 0f, waveforms[track.id] ?: FloatArray(0))
             }
         }
 
@@ -150,7 +153,13 @@ private fun TracksTab(vm: MainViewModel) {
 }
 
 @Composable
-private fun TrackCard(vm: MainViewModel, track: com.companyname.midiplayer.config.TrackOptions, volume: Double, position: Float) {
+private fun TrackCard(
+    vm: MainViewModel,
+    track: com.companyname.midiplayer.config.TrackOptions,
+    volume: Double,
+    position: Float,
+    samples: FloatArray,
+) {
     Card(colors = cardColors()) {
         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(track.name, color = TextPrimary, fontSize = 13.sp)
@@ -160,20 +169,32 @@ private fun TrackCard(vm: MainViewModel, track: com.companyname.midiplayer.confi
                 val triggers = vm.config.value.noteTriggers.filter { it.trackId == track.id }
                 triggers.forEach { TriggerChip(vm, it) }
             }
-            Waveform(position, seed = track.id.hashCode())
-            Slider(value = position, onValueChange = { vm.seekTrack(track.id, it) },
-                valueRange = 0f..1f, modifier = Modifier.height(20.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(28.dp)) {
+                Waveform(samples, position, seed = track.id.hashCode())
+                Slider(
+                    value = position,
+                    onValueChange = { vm.seekTrack(track.id, it) },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.01f },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun Waveform(position: Float, seed: Int) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(22.dp)) {
+private fun Waveform(samples: FloatArray, position: Float, seed: Int) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(28.dp)) {
         val bars = 48
         val step = size.width / bars
         for (i in 0 until bars) {
-            val height = (0.25f + abs(sin((i + seed) * 1.37f)) * 0.75f) * size.height
+            val source = if (samples.isEmpty()) {
+                (0.25f + abs(sin((i + seed) * 1.37f)) * 0.75f)
+            } else {
+                val index = (i.toFloat() / bars * samples.size).toInt().coerceIn(0, samples.size - 1)
+                samples[index].coerceIn(0.08f, 1f)
+            }
+            val height = source * size.height
             drawRect(
                 color = if (i.toFloat() / bars <= position) Accent else TextMuted,
                 topLeft = Offset(i * step, (size.height - height) / 2),

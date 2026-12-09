@@ -13,12 +13,15 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
     private val players = mutableMapOf<String, ExoPlayer>()
     private var masterVolume = 1.0
     private val baseVolumes = mutableMapOf<String, Double>()
+    private val paths = mutableMapOf<String, String>()
+    private val waveforms = mutableMapOf<String, FloatArray>()
 
     fun configure(config: AppConfig) {
         close()
         config.tracks.forEach { track ->
             runCatching {
                 val path = store.resolveAudio(track.file)
+                paths[track.id] = path
                 val player = ExoPlayer.Builder(context).build()
                 player.setMediaItem(MediaItem.fromUri(File(path).toURI().toString()))
                 player.repeatMode = if (track.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
@@ -72,6 +75,9 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
 
     fun positionMs(id: String): Long = players[id]?.currentPosition?.coerceAtLeast(0L) ?: 0L
 
+    fun getWaveform(id: String): FloatArray =
+        waveforms.getOrPut(id) { paths[id]?.let { WaveformLoader.load(it) } ?: FloatArray(200) }
+
     fun isPlaying(id: String): Boolean = players[id]?.isPlaying ?: false
 
     fun hasTrack(id: String): Boolean = players.containsKey(id)
@@ -84,5 +90,7 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
         players.values.forEach { it.release() }
         players.clear()
         baseVolumes.clear()
+        paths.clear()
+        waveforms.clear()
     }
 }
