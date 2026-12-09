@@ -206,9 +206,16 @@ private fun Waveform(samples: FloatArray, position: Float, seed: Int) {
 
 @Composable
 private fun TriggerChip(vm: MainViewModel, trigger: NoteTriggerOptions) {
-    Button(onClick = {}, modifier = Modifier.height(28.dp).pointerInput(trigger) {
-        detectTapGestures(onPress = { vm.triggerDown(trigger); tryAwaitRelease(); vm.triggerUp(trigger) })
-    }) { Text(triggerLabel(trigger.action), color = TextPrimary, fontSize = 11.sp) }
+    Box(
+        modifier = Modifier.height(28.dp).background(CardBg).pointerInput(trigger) {
+            detectTapGestures(onPress = {
+                vm.triggerDown(trigger)
+                tryAwaitRelease()
+                vm.triggerUp(trigger)
+            })
+        }.padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(triggerLabel(trigger.action), color = TextPrimary, fontSize = 11.sp) }
 }
 
 @Composable

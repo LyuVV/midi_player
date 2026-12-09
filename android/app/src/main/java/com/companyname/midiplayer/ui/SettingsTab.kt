@@ -1,5 +1,6 @@
 package com.companyname.midiplayer.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.companyname.midiplayer.config.FaderOptions
 import com.companyname.midiplayer.config.NoteTriggerOptions
+import com.companyname.midiplayer.config.ScrollFaderOptions
 import com.companyname.midiplayer.config.TrackOptions
 
 @Suppress("DEPRECATION")
@@ -114,6 +118,16 @@ fun SettingsTab(vm: MainViewModel) {
                 }
             }
             item { Button(onClick = { vm.addTrigger() }) { Text("Add trigger") } }
+
+            item { SectionTitle("Track seek faders") }
+            config.scrollFaders.forEachIndexed { index, fader ->
+                item(key = "scroll-$index") {
+                    ScrollFaderCard(index, fader, trackIds,
+                        onUpdate = { transform -> vm.updateScrollFader(index, transform) },
+                        onRemove = { vm.removeScrollFader(index) })
+                }
+            }
+            item { Button(onClick = { vm.addScrollFader() }) { Text("Add seek fader") } }
         }
     }
 }
@@ -157,6 +171,35 @@ private fun IntField(label: String, value: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
+private fun TrackPicker(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    var showDialog by remember { mutableStateOf(false) }
+    Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (selected.isEmpty()) "Track: none" else "Track: $selected", fontSize = 12.sp)
+    }
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Select track") },
+            text = {
+                Column {
+                    options.forEach { option ->
+                        Text(
+                            option,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                onSelect(option)
+                                showDialog = false
+                            }.padding(12.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
 private fun ChoiceField(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -197,7 +240,7 @@ private fun FaderCard(
             }
             IntField("Channel (0-15, -1=any)", fader.channel) { onUpdate { f -> f.copy(channel = it) } }
             IntField("CC number", fader.control) { onUpdate { f -> f.copy(control = it) } }
-            ChoiceField("Track", trackIds + "", fader.trackId) { onUpdate { f -> f.copy(trackId = it) } }
+            TrackPicker(trackIds + "", fader.trackId) { onUpdate { f -> f.copy(trackId = it) } }
             NumberField("Min volume", fader.minVolume) { onUpdate { f -> f.copy(minVolume = it) } }
             NumberField("Max volume", fader.maxVolume) { onUpdate { f -> f.copy(maxVolume = it) } }
             Button(onClick = onRemove) { Text("Remove fader") }
@@ -228,13 +271,44 @@ private fun TriggerCard(
             IntField("CC number", trigger.control) { value ->
                 onUpdate { t -> t.copy(control = value) }
             }
-            ChoiceField("Track", trackIds + "", trigger.trackId) { selected ->
+            TrackPicker(trackIds + "", trigger.trackId) { selected ->
                 onUpdate { it.copy(trackId = selected) }
             }
             ChoiceField("Action", listOf("Toggle", "Play", "Stop", "Hold"), trigger.action) { selected ->
                 onUpdate { it.copy(action = selected) }
             }
             Button(onClick = onRemove) { Text("Remove trigger") }
+        }
+    }
+}
+
+@Composable
+private fun ScrollFaderCard(
+    index: Int,
+    fader: ScrollFaderOptions,
+    trackIds: List<String>,
+    onUpdate: ((ScrollFaderOptions) -> ScrollFaderOptions) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Seek fader ${index + 1}", color = Color(0xFFBB86FC), fontSize = 12.sp)
+            ChoiceField("Type", listOf("CC", "PitchBend"), fader.type) { selected ->
+                onUpdate { it.copy(type = selected) }
+            }
+            IntField("Channel (0-15, -1 any)", fader.channel) { value ->
+                onUpdate { it.copy(channel = value) }
+            }
+            IntField("CC number", fader.control) { value ->
+                onUpdate { it.copy(control = value) }
+            }
+            TrackPicker(trackIds + "", fader.trackId) { selected ->
+                onUpdate { it.copy(trackId = selected) }
+            }
+            NumberField("Speed", fader.speed) { value ->
+                onUpdate { it.copy(speed = value) }
+            }
+            Button(onClick = onRemove) { Text("Remove seek fader") }
         }
     }
 }

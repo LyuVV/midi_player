@@ -52,6 +52,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Android waveforms are now decoded from the audio files with MediaCodec (real
   RMS data); the seek slider is layered directly over the waveform, like the
   desktop app.
+- Android Hold buttons use a plain pressable surface so press/release events are
+  not swallowed by Button; track selection in Settings now uses a dialog, and
+  seek faders can be edited there too.
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile

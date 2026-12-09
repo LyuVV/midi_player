@@ -11,6 +11,7 @@ import com.companyname.midiplayer.config.AppConfig
 import com.companyname.midiplayer.config.ConfigStore
 import com.companyname.midiplayer.config.FaderOptions
 import com.companyname.midiplayer.config.NoteTriggerOptions
+import com.companyname.midiplayer.config.ScrollFaderOptions
 import com.companyname.midiplayer.config.TrackOptions
 import com.companyname.midiplayer.midi.MidiController
 import com.companyname.midiplayer.midi.MidiKind
@@ -282,6 +283,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeTrigger(index: Int) = modifyConfig { config ->
         config.copy(noteTriggers = config.noteTriggers.filterIndexed { i, _ -> i != index })
+    }
+
+    fun updateScrollFader(index: Int, transform: (ScrollFaderOptions) -> ScrollFaderOptions) =
+        modifyConfig { config -> config.copy(scrollFaders = config.scrollFaders.mapIndexed { i, f -> if (i == index) transform(f) else f }) }
+
+    fun addScrollFader() = modifyConfig { config ->
+        config.copy(scrollFaders = config.scrollFaders + ScrollFaderOptions(
+            channel = 0, control = 0, trackId = config.tracks.firstOrNull()?.id ?: "",
+        ))
+    }
+
+    fun removeScrollFader(index: Int) = modifyConfig { config ->
+        config.copy(scrollFaders = config.scrollFaders.filterIndexed { i, _ -> i != index })
     }
 
     private fun applyConfig(config: AppConfig) {
