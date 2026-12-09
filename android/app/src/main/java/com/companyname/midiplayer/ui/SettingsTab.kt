@@ -1,5 +1,11 @@
 package com.companyname.midiplayer.ui
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -32,12 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.companyname.midiplayer.config.FaderOptions
 import com.companyname.midiplayer.config.NoteTriggerOptions
 import com.companyname.midiplayer.config.ScrollFaderOptions
+import java.io.File
 import com.companyname.midiplayer.config.TrackOptions
 
 @Suppress("DEPRECATION")
@@ -72,7 +78,10 @@ fun SettingsTab(vm: MainViewModel) {
                             Text("Track ${index + 1}")
                             Field("Id", track.id) { vm.updateTrack(track.id) { t -> t.copy(id = it) } }
                             Field("Name", track.name) { vm.updateTrack(track.id) { t -> t.copy(name = it) } }
-                            Field("Audio file", track.file) { vm.updateTrack(track.id) { t -> t.copy(file = it) } }
+                            AudioFileField(track.file) { path ->
+                                val name = File(path).nameWithoutExtension
+                                vm.updateTrack(track.id) { t -> t.copy(file = path, name = name) }
+                            }
                             NumberField("Default volume (0-1)", track.defaultVolume) { value ->
                                 vm.updateTrack(track.id) { t -> t.copy(defaultVolume = value) }
                             }
@@ -171,32 +180,30 @@ private fun IntField(label: String, value: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun TrackPicker(options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    var showDialog by remember { mutableStateOf(false) }
-    Button(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(if (selected.isEmpty()) "Track: none" else "Track: $selected", fontSize = 12.sp)
+private fun AudioFileField(current: String, onPicked: (String) -> Unit) {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = displayName(context, uri) ?: "audio"
+        val directory = File(context.filesDir, "audio")
+        directory.mkdirs()
+        val destination = File(directory, name)
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            destination.outputStream().use { output -> input.copyTo(output) }
+        }
+        onPicked(destination.absolutePath)
     }
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text("Select track") },
-            text = {
-                Column {
-                    options.forEach { option ->
-                        Text(
-                            option,
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                onSelect(option)
-                                showDialog = false
-                            }.padding(12.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("Cancel") } },
-        )
+    Button(onClick = { launcher.launch("audio/*") }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (current.length > 28) "…${current.takeLast(28)}" else current.ifEmpty { "Pick audio file" }, fontSize = 11.sp)
     }
+}
+
+private fun displayName(context: Context, uri: Uri): String? {
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) return cursor.getString(index)
+    }
+    return uri.lastPathSegment
 }
 
 @Composable
@@ -240,7 +247,7 @@ private fun FaderCard(
             }
             IntField("Channel (0-15, -1=any)", fader.channel) { onUpdate { f -> f.copy(channel = it) } }
             IntField("CC number", fader.control) { onUpdate { f -> f.copy(control = it) } }
-            TrackPicker(trackIds + "", fader.trackId) { onUpdate { f -> f.copy(trackId = it) } }
+            ChoiceField("Track", trackIds + "", fader.trackId) { onUpdate { f -> f.copy(trackId = it) } }
             NumberField("Min volume", fader.minVolume) { onUpdate { f -> f.copy(minVolume = it) } }
             NumberField("Max volume", fader.maxVolume) { onUpdate { f -> f.copy(maxVolume = it) } }
             Button(onClick = onRemove) { Text("Remove fader") }
@@ -271,7 +278,7 @@ private fun TriggerCard(
             IntField("CC number", trigger.control) { value ->
                 onUpdate { t -> t.copy(control = value) }
             }
-            TrackPicker(trackIds + "", trigger.trackId) { selected ->
+            ChoiceField("Track", trackIds + "", trigger.trackId) { selected ->
                 onUpdate { it.copy(trackId = selected) }
             }
             ChoiceField("Action", listOf("Toggle", "Play", "Stop", "Hold"), trigger.action) { selected ->
@@ -302,7 +309,7 @@ private fun ScrollFaderCard(
             IntField("CC number", fader.control) { value ->
                 onUpdate { it.copy(control = value) }
             }
-            TrackPicker(trackIds + "", fader.trackId) { selected ->
+            ChoiceField("Track", trackIds + "", fader.trackId) { selected ->
                 onUpdate { it.copy(trackId = selected) }
             }
             NumberField("Speed", fader.speed) { value ->

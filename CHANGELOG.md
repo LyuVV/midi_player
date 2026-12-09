@@ -53,8 +53,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   RMS data); the seek slider is layered directly over the waveform, like the
   desktop app.
 - Android Hold buttons use a plain pressable surface so press/release events are
-  not swallowed by Button; track selection in Settings now uses a dialog, and
-  seek faders can be edited there too.
+  not swallowed by Button. Track selection for faders/triggers/seek faders uses
+  dropdowns again; the audio file path in Settings → Tracks is chosen with a
+  system file picker dialog. Seek faders can be edited there too.
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
