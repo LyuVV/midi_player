@@ -350,6 +350,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void ApplyTrigger(NoteTriggerOptions trigger, bool pressed)
     {
+        _logger.LogInformation("Trigger {Action} on {Track}: pressed={Pressed}",
+            trigger.Action, trigger.TrackId, pressed);
         ApplyPendingPosition(trigger.TrackId);
         switch (trigger.Action.ToUpperInvariant())
         {

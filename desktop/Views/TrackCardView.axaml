@@ -17,7 +17,6 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TrackButtonViewModel">
                         <Button Content="{Binding Label}"
-                                Command="{Binding PressedCommand}"
                                 PointerPressed="OnTriggerPointerPressed"
                                 PointerReleased="OnTriggerPointerReleased"
                                 PointerCaptureLost="OnTriggerPointerCaptureLost"
