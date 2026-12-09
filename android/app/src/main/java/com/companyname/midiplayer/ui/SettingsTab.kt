@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -39,13 +42,18 @@ fun SettingsTab(vm: MainViewModel) {
     val clipboard = LocalClipboardManager.current
     val trackIds = config.tracks.map { it.id }
 
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.saveSettings() }) { Text("Save and Apply") }
-            Button(onClick = { clipboard.setText(AnnotatedString(vm.exportConfig())) }) { Text("Export") }
-            Button(onClick = { vm.resetToDefault() }) { Text("Reset") }
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Settings", style = MaterialTheme.typography.headlineMedium)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF161A22))) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.saveSettings() }) { Text("Save and Apply") }
+                    Button(onClick = { clipboard.setText(AnnotatedString(vm.exportConfig())) }) { Text("Export") }
+                    Button(onClick = { vm.resetToDefault() }) { Text("Reset") }
+                }
+                Text(status, style = MaterialTheme.typography.bodySmall)
+            }
         }
-        Text(status, style = MaterialTheme.typography.bodySmall)
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -111,7 +119,9 @@ fun SettingsTab(vm: MainViewModel) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium)
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF161A22))) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(12.dp))
+    }
 }
 
 @Composable

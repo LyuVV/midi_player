@@ -40,6 +40,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Android parity: master volume slider, per-trigger buttons with Hold press /
   release, encoder seek faders with speed, master faders and persisted
   monitoring state.
+- Android UI now mirrors the desktop layout: top status bar, four tabs with the
+  same headers, adaptive grid of compact track cards with vertical volume and
+  seek progress, and card-style sections in Settings.
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile

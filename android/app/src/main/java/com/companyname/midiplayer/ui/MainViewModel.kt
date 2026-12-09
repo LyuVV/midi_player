@@ -50,6 +50,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _playing = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     val playing: StateFlow<Map<String, Boolean>> = _playing
 
+    private val _positions = MutableStateFlow<Map<String, Float>>(emptyMap())
+    val positions: StateFlow<Map<String, Float>> = _positions
+
+    fun refreshPositions() {
+        _positions.value = _config.value.tracks.associate { track ->
+            val duration = audio.getDuration(track.id)
+            track.id to if (duration > 0) (audio.positionMs(track.id).toFloat() / duration).coerceIn(0f, 1f) else 0f
+        }
+    }
+
+    fun seekTrack(id: String, fraction: Float) {
+        val duration = audio.getDuration(id)
+        if (duration > 0) audio.setPosition(id, (duration * fraction.coerceIn(0f, 1f)).toLong())
+        _positions.value = _positions.value + (id to fraction.coerceIn(0f, 1f))
+    }
+
     private val _settingsText = MutableStateFlow("")
     val settingsText: StateFlow<String> = _settingsText
 
