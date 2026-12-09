@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,21 @@ private val tabs = listOf("Tracks", "MIDI Setup", "MIDI Debug", "Settings")
 fun MainScreen(viewModel: MainViewModel = viewModel()) {
     MidiPlayerTheme {
         var selectedTab by remember { mutableIntStateOf(0) }
+        val connected by viewModel.isConnected.collectAsState()
+        val battery by viewModel.batteryLevel.collectAsState()
         Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "●",
+                    color = if (connected) Color(0xFF4ADE80) else Color(0xFFF87171),
+                )
+                Text(text = if (connected) "MIDI connected" else "MIDI disconnected")
+                battery?.let { Text("  Battery: $it%") }
+            }
             TabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -116,9 +131,16 @@ private fun SetupTab(vm: MainViewModel) {
     val connected by vm.isConnected.collectAsState()
     val usbCount by vm.usbDeviceCount.collectAsState()
     val packetCount by vm.packetCount.collectAsState()
+    val deviceInfo by vm.deviceInfo.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(status, style = MaterialTheme.typography.bodyMedium)
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text("Device information", style = MaterialTheme.typography.titleSmall)
+                Text(deviceInfo, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Text("USB MIDI devices: $usbCount  |  Raw MIDI packets: $packetCount", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.refreshDevices() }) { Text("Refresh") }

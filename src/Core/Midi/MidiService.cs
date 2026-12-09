@@ -32,6 +32,16 @@ public sealed class MidiService : IDisposable
 
     public MidiMessage? LastMessage { get; private set; }
 
+    public string DeviceInfoText => _midiInputProvider.DeviceInfoText;
+
+    public int? BatteryLevel => _midiInputProvider.BatteryLevel;
+
+    public event EventHandler? DeviceInfoChanged
+    {
+        add => _midiInputProvider.DeviceInfoChanged += value;
+        remove => _midiInputProvider.DeviceInfoChanged -= value;
+    }
+
     public void Configure(AppConfig config)
     {
         _config = config;

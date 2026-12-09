@@ -19,6 +19,13 @@
                         <Border Background="#1B1F27" CornerRadius="6" Padding="10">
                             <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12" />
                         </Border>
+                        <Border Background="#1B1F27" CornerRadius="6" Padding="10">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Device information" FontWeight="SemiBold" FontSize="12" />
+                                <TextBlock Text="{Binding DeviceInfoText}" TextWrapping="Wrap" FontSize="12" />
+                                <TextBlock Text="{Binding BatteryText}" FontSize="12" Foreground="#9CA3AF" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         _debugViewModel = debugViewModel;
         _settingsViewModel = settingsViewModel;
 
+        DataContext = mainViewModel;
         TracksView.DataContext = mainViewModel;
         SetupView.DataContext = mainViewModel;
         DebugView.DataContext = debugViewModel;

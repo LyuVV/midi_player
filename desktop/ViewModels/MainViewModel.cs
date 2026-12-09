@@ -57,6 +57,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _midiService.MasterFaderValueChanged += OnMasterFaderValueChanged;
         _midiService.ActivityObserved += OnActivityObserved;
         _midiService.DeviceListChanged += OnDeviceListChanged;
+        _midiService.DeviceInfoChanged += OnDeviceInfoChanged;
     }
 
     public ObservableCollection<string> DeviceNames { get; } = [];
@@ -84,6 +85,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged();
             OnPropertyChanged(nameof(ConnectButtonText));
             OnPropertyChanged(nameof(ConnectionStatusText));
+            OnPropertyChanged(nameof(StatusIndicatorColor));
+            OnPropertyChanged(nameof(DeviceInfoText));
+            OnPropertyChanged(nameof(BatteryText));
             ToggleConnectCommand.NotifyCanExecuteChanged();
         }
     }
@@ -91,6 +95,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string ConnectButtonText => IsConnected ? "Disconnect" : "Connect";
 
     public string ConnectionStatusText => IsConnected ? $"Connected: {SelectedDevice}" : "Not connected";
+
+    public string StatusIndicatorColor => IsConnected ? "#4ADE80" : "#F87171";
+
+    public string DeviceInfoText => _midiService.DeviceInfoText;
+
+    public string BatteryText => _midiService.BatteryLevel is int level
+        ? $"Battery: {level}%"
+        : "Battery: n/a";
 
     public string StatusText
     {
@@ -332,6 +344,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             DeviceNames.Add(name);
         SelectedDevice = DeviceNames.Contains(current ?? string.Empty) ? current : DeviceNames.FirstOrDefault();
     }
+
+    private void OnDeviceInfoChanged(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            OnPropertyChanged(nameof(DeviceInfoText));
+            OnPropertyChanged(nameof(BatteryText));
+        });
 
     private void OnDeviceListChanged(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(() =>
@@ -609,6 +628,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _midiService.MasterFaderValueChanged -= OnMasterFaderValueChanged;
         _midiService.ActivityObserved -= OnActivityObserved;
         _midiService.DeviceListChanged -= OnDeviceListChanged;
+        _midiService.DeviceInfoChanged -= OnDeviceInfoChanged;
         _midiService.Dispose();
         _playerController.Dispose();
         _systemVolume.Dispose();

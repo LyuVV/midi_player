@@ -51,6 +51,12 @@ class MidiController(private val context: Context) {
     private val _packetCount = MutableStateFlow(0)
     val packetCount: StateFlow<Int> = _packetCount
 
+    private val _batteryLevel = MutableStateFlow<Int?>(null)
+    val batteryLevel: StateFlow<Int?> = _batteryLevel
+
+    private val _deviceInfo = MutableStateFlow("No MIDI device connected")
+    val deviceInfo: StateFlow<String> = _deviceInfo
+
     private val _events = MutableStateFlow<List<String>>(emptyList())
     val events: StateFlow<List<String>> = _events
 
@@ -155,6 +161,7 @@ class MidiController(private val context: Context) {
                 outputPort.connect(receiver)
                 Log.d(TAG, "USB port connected: out=${opened.info.outputPortCount}, port=$outputPort")
                 _status.value = "Connected: $name"
+                _deviceInfo.value = "Name: $name\nTransport: USB MIDI\nInput: ready\nBattery: n/a"
                 _isConnected.value = true
             }
         }, handler)
@@ -188,6 +195,7 @@ class MidiController(private val context: Context) {
     @Suppress("MissingPermission")
     private fun connectBle(bt: BluetoothDevice) {
         _status.value = "Connecting BLE to '${bt.name}'..."
+        _deviceInfo.value = "Name: ${bt.name}\nAddress: ${bt.address}\nTransport: BLE MIDI"
         val timeout = Runnable {
             if (!_isConnected.value) {
                 Log.d(TAG, "BLE connection timed out for '${bt.name}'")
@@ -243,6 +251,12 @@ class MidiController(private val context: Context) {
                     _status.value = "Connected: ${bt.name}"
                     _isConnected.value = true
                 }
+
+                val battery = g.getService(BLE_BATTERY_SERVICE)?.getCharacteristic(BLE_BATTERY_LEVEL)
+                if (battery != null) {
+                    @Suppress("DEPRECATION")
+                    g.readCharacteristic(battery)
+                }
             }
 
             override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
@@ -278,6 +292,33 @@ class MidiController(private val context: Context) {
                 if (value.size >= 3) parse(value, 2, value.size - 2)
             }
 
+            @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+            override fun onCharacteristicRead(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+                if (status == BluetoothGatt.GATT_SUCCESS && characteristic.uuid == BLE_BATTERY_LEVEL) {
+                    val value = characteristic.value?.firstOrNull()?.toInt()?.and(0xFF)
+                    if (value != null) {
+                        _batteryLevel.value = value
+                        _deviceInfo.value += "\nBattery: $value%"
+                    }
+                }
+            }
+
+            @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+            override fun onCharacteristicRead(
+                g: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray,
+                status: Int,
+            ) {
+                if (status == BluetoothGatt.GATT_SUCCESS && characteristic.uuid == BLE_BATTERY_LEVEL) {
+                    val level = value.firstOrNull()?.toInt()?.and(0xFF)
+                    if (level != null) {
+                        _batteryLevel.value = level
+                        _deviceInfo.value += "\nBattery: $level%"
+                    }
+                }
+            }
+
             override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
                 Log.d(TAG, "MTU=$mtu status=$status")
             }
@@ -305,6 +346,8 @@ class MidiController(private val context: Context) {
         gatt?.close()
         gatt = null
         _isConnected.value = false
+        _batteryLevel.value = null
+        _deviceInfo.value = "No MIDI device connected"
         if (_status.value != "Not connected") _status.value = "Disconnected."
     }
 
@@ -397,5 +440,7 @@ class MidiController(private val context: Context) {
         private val BLE_SERVICE: UUID = UUID.fromString("03b80e5a-ede8-4b33-a751-6ce34ec4c700")
         private val BLE_CHARACTERISTIC: UUID = UUID.fromString("7772e5db-3868-4112-a1a9-f2669d106bf3")
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+        private val BLE_BATTERY_SERVICE: UUID = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
+        private val BLE_BATTERY_LEVEL: UUID = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
     }
 }

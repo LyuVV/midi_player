@@ -1,11 +1,21 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:MidiPlayer.Desktop.Views"
+        xmlns:vm="clr-namespace:MidiPlayer.Desktop.ViewModels"
         x:Class="MidiPlayer.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
         Title="MidiPlayer"
         Width="1100"
         Height="760">
-    <TabControl>
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="#11141A" Padding="12,6">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Ellipse Width="10" Height="10" Fill="{Binding StatusIndicatorColor}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ConnectionStatusText}" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding BatteryText}" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+        <TabControl Grid.Row="1">
         <TabItem Header="Tracks">
             <views:TracksView x:Name="TracksView" />
         </TabItem>
@@ -18,5 +28,6 @@
         <TabItem Header="Settings">
             <views:SettingsView x:Name="SettingsView" />
         </TabItem>
-    </TabControl>
+        </TabControl>
+    </Grid>
 </Window>

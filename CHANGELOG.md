@@ -33,6 +33,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- MIDI connection status indicator (dot + text) in the top bar of both apps,
+  with battery level when the BLE device exposes the standard battery service.
+- Device information card on the MIDI Setup tab (name, transport, raw packets,
+  battery and device properties where available).
+
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
   settings. Self-contained `win-x64` publish for GitHub Releases.

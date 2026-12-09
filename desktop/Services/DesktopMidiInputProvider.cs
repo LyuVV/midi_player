@@ -25,6 +25,18 @@ public sealed class DesktopMidiInputProvider : IMidiInputProvider
 
     public bool IsConnected => _device is { IsEnabled: true };
 
+    public string DeviceInfoText { get; private set; } = "No MIDI device connected";
+
+    public int? BatteryLevel => null;
+
+    public event EventHandler? DeviceInfoChanged;
+
+    private void UpdateDeviceInfo(string text)
+    {
+        DeviceInfoText = text;
+        DeviceInfoChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public IReadOnlyList<string> GetDeviceNames()
     {
         try
@@ -54,6 +66,7 @@ public sealed class DesktopMidiInputProvider : IMidiInputProvider
         _device.ErrorOccurred += OnErrorOccurred;
         _device.StartEventsListening();
         _logger.LogInformation("Connected to MIDI input device '{Name}'", device.Name);
+        UpdateDeviceInfo($"Name: {device.Name}\nTransport: Windows MIDI (WinMM)\nInput: ready");
         return Task.CompletedTask;
     }
 
@@ -67,6 +80,7 @@ public sealed class DesktopMidiInputProvider : IMidiInputProvider
         _device.ErrorOccurred -= OnErrorOccurred;
         _device.Dispose();
         _device = null;
+        UpdateDeviceInfo("No MIDI device connected");
     }
 
     public void Dispose()

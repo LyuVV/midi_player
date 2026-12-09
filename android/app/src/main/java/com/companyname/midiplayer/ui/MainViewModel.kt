@@ -32,6 +32,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isConnected: StateFlow<Boolean> = controller.isConnected
     val events: StateFlow<List<String>> = controller.events
     val packetCount: StateFlow<Int> = controller.packetCount
+    val deviceInfo: StateFlow<String> = controller.deviceInfo
+    val batteryLevel: StateFlow<Int?> = controller.batteryLevel
 
     private val _devices = MutableStateFlow<List<String>>(emptyList())
     val devices: StateFlow<List<String>> = _devices

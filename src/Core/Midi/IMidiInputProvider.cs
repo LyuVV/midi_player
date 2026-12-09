@@ -10,6 +10,16 @@ public interface IMidiInputProvider : IDisposable
 
     bool IsConnected { get; }
 
+    string DeviceInfoText => string.Empty;
+
+    int? BatteryLevel => null;
+
+    event EventHandler? DeviceInfoChanged
+    {
+        add { }
+        remove { }
+    }
+
     IReadOnlyList<string> GetDeviceNames();
 
     Task ConnectAsync(string deviceName);
