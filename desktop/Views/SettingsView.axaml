@@ -5,25 +5,25 @@
              x:Class="MidiPlayer.Desktop.Views.SettingsView"
              x:Name="Root"
              x:DataType="vm:SettingsViewModel">
-    <Grid Margin="20" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+    <Grid Margin="20" RowDefinitions="Auto,*" RowSpacing="14">
         <TextBlock Grid.Row="0" Text="Settings" FontSize="26" FontWeight="Bold" />
 
-        <Border Grid.Row="1" BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
-            <StackPanel Spacing="6">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Save and Apply" Command="{Binding SaveCommand}" />
-                    <Button Content="Export JSON" Command="{Binding ExportCommand}" />
-                    <Button Content="Reset to default" Command="{Binding ResetCommand}" />
-                </StackPanel>
-                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12" Foreground="#9CA3AF" />
-            </StackPanel>
-        </Border>
-
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="10">
 
-                <Expander Header="Profiles" IsExpanded="{Binding ProfilesExpanded}">
-                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Save and Apply" Command="{Binding SaveCommand}" />
+                            <Button Content="Export JSON" Command="{Binding ExportCommand}" />
+                            <Button Content="Reset to default" Command="{Binding ResetCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12" Foreground="#9CA3AF" />
+                    </StackPanel>
+                </Border>
+
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Expander Header="Profiles" IsExpanded="{Binding ProfilesExpanded}">
                         <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                                 <ComboBox Grid.Column="0" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding ActiveProfile}" />
@@ -35,11 +35,11 @@
                             <TextBlock Text="Channels are 0-based: 0 = MIDI channel 1, -1 = any."
                                        FontSize="11" Foreground="#9CA3AF" />
                         </StackPanel>
-                    </Border>
-                </Expander>
+                    </Expander>
+                </Border>
 
-                <Expander Header="Tracks" IsExpanded="{Binding TracksExpanded}">
-                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Expander Header="Tracks" IsExpanded="{Binding TracksExpanded}">
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding Tracks}">
                                 <ItemsControl.ItemTemplate>
@@ -68,11 +68,11 @@
                             </ItemsControl>
                             <Button Content="Add track" Command="{Binding AddTrackCommand}" HorizontalAlignment="Left" />
                         </StackPanel>
-                    </Border>
-                </Expander>
+                    </Expander>
+                </Border>
 
-                <Expander Header="Faders (track volume)" IsExpanded="{Binding FadersExpanded}">
-                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Expander Header="Faders (track volume)" IsExpanded="{Binding FadersExpanded}">
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding Faders}">
                                 <ItemsControl.ItemTemplate>
@@ -99,11 +99,11 @@
                             </ItemsControl>
                             <Button Content="Add fader" Command="{Binding AddFaderCommand}" HorizontalAlignment="Left" />
                         </StackPanel>
-                    </Border>
-                </Expander>
+                    </Expander>
+                </Border>
 
-                <Expander Header="Master faders (all tracks)" IsExpanded="{Binding MasterFadersExpanded}">
-                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Expander Header="Master faders (all tracks)" IsExpanded="{Binding MasterFadersExpanded}">
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding MasterFaders}">
                                 <ItemsControl.ItemTemplate>
@@ -130,11 +130,11 @@
                             </ItemsControl>
                             <Button Content="Add master fader" Command="{Binding AddMasterFaderCommand}" HorizontalAlignment="Left" />
                         </StackPanel>
-                    </Border>
-                </Expander>
+                    </Expander>
+                </Border>
 
-                <Expander Header="Note / CC triggers (buttons)" IsExpanded="{Binding TriggersExpanded}">
-                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Expander Header="Note / CC triggers (buttons)" IsExpanded="{Binding TriggersExpanded}">
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding NoteTriggers}">
                                 <ItemsControl.ItemTemplate>
@@ -159,11 +159,11 @@
                             </ItemsControl>
                             <Button Content="Add trigger" Command="{Binding AddTriggerCommand}" HorizontalAlignment="Left" />
                         </StackPanel>
-                    </Border>
-                </Expander>
+                    </Expander>
+                </Border>
 
-                <Expander Header="Track seek faders (encoder)" IsExpanded="{Binding ScrollFadersExpanded}">
-                    <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
+                    <Expander Header="Track seek faders (encoder)" IsExpanded="{Binding ScrollFadersExpanded}">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Encoder input: direction and tick rate are used, not the absolute value. Speed scales each step (base 1% of track)."
                                        TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
@@ -173,7 +173,7 @@
                                         <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,0,6">
                                             <Grid ColumnDefinitions="*,*,*,*,*,Auto,Auto" ColumnSpacing="6">
                                                 <ComboBox Grid.Column="0" ItemsSource="{Binding #Root.DataContext.FaderTypes}" SelectedItem="{Binding Type, Mode=TwoWay}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel (0-15, -1 any)" />
+                                                <TextBox Grid.Column="1" Text="{Binding Channel}" PlaceholderText="Channel" />
                                                 <TextBox Grid.Column="2" Text="{Binding Control}" PlaceholderText="CC number" />
                                                 <ComboBox Grid.Column="3" ItemsSource="{Binding #Root.DataContext.TrackIds}" SelectedItem="{Binding TrackId, Mode=TwoWay}" />
                                                 <TextBox Grid.Column="4" Text="{Binding Speed}" PlaceholderText="Speed" />
@@ -186,8 +186,8 @@
                             </ItemsControl>
                             <Button Content="Add seek fader" Command="{Binding AddScrollFaderCommand}" HorizontalAlignment="Left" />
                         </StackPanel>
-                    </Border>
-                </Expander>
+                    </Expander>
+                </Border>
 
             </StackPanel>
         </ScrollViewer>

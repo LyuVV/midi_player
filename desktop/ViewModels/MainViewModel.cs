@@ -157,6 +157,23 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             return;
         _cardWidth = clamped;
         OnPropertyChanged(nameof(CardWidth));
+        _ = PersistCardWidthAsync();
+    }
+
+    private async Task PersistCardWidthAsync()
+    {
+        try
+        {
+            var config = _configLoader.CurrentConfig;
+            if (config is null)
+                return;
+            config.CardWidth = CardWidth;
+            await _configLoader.SaveAsync(config);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to persist card width");
+        }
     }
 
     public RelayCommand ToggleConnectCommand { get; }

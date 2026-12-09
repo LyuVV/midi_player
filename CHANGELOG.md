@@ -24,7 +24,10 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Master volume now has a slider.
 - Track card width and the monitoring on/off state are saved in the profile.
 - All tabs follow the Tracks tab style, and all Settings sections have equal
-  width.
+  width. Window no longer has a minimum width.
+- Track card width is saved to the profile immediately when changed.
+
+### Added
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile
