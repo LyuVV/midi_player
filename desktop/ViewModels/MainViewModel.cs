@@ -229,7 +229,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
             var buttons = config.NoteTriggers
                 .Where(t => t.TrackId == track.Id)
-                .Select(t => new TrackButtonViewModel(TriggerLabel(t.Action), new RelayCommand(() => ApplyTrigger(t, true))))
+                .Select(t => new TrackButtonViewModel(
+                    TriggerLabel(t.Action),
+                    new RelayCommand(() => ApplyTrigger(t, true)),
+                    t.Action.Equals("Hold", StringComparison.OrdinalIgnoreCase)
+                        ? new RelayCommand(() => ApplyTrigger(t, false))
+                        : null))
                 .ToList();
             if (buttons.Count == 0)
                 buttons.Add(new TrackButtonViewModel("▶/⏸", new RelayCommand(() => TogglePlay(track.Id))));
@@ -255,17 +260,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void UpdateLevelMeter()
     {
-        var raw = _playerController.GetOutputLevel();
-        _meterSmoothed = Math.Max(raw, _meterSmoothed * (raw > 0.0 ? 0.9 : 0.75));
-        if (_meterSmoothed < 0.001)
-            _meterSmoothed = 0.0;
-
-        var db = _meterSmoothed <= 0.0 ? double.NegativeInfinity : 20.0 * Math.Log10(_meterSmoothed);
-        MasterLevelFraction = double.IsNegativeInfinity(db) ? 0.0 : Math.Clamp((db + 60.0) / 60.0, 0.0, 1.0);
-        MasterLevelText = double.IsNegativeInfinity(db) ? "-∞ dB" : $"{db:F1} dB";
-        OnPropertyChanged(nameof(MasterLevelFraction));
-        OnPropertyChanged(nameof(MasterLevelText));
-
         var now = DateTime.UtcNow;
         foreach (var track in Tracks)
         {
@@ -280,6 +274,23 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             var position = _playerController.GetPosition(track.Id).TotalSeconds;
             track.SetPosition(duration > 0.0 ? position / duration : 0.0);
         }
+
+        var raw = 0.0;
+        foreach (var track in Tracks)
+        {
+            if (!track.IsPlaying)
+                continue;
+            raw = Math.Max(raw, track.LevelAtPosition() * track.Volume * _masterVolume);
+        }
+        _meterSmoothed = Math.Max(raw, _meterSmoothed * (raw > 0.0 ? 0.9 : 0.75));
+        if (_meterSmoothed < 0.001)
+            _meterSmoothed = 0.0;
+
+        var db = _meterSmoothed <= 0.0 ? double.NegativeInfinity : 20.0 * Math.Log10(_meterSmoothed);
+        MasterLevelFraction = double.IsNegativeInfinity(db) ? 0.0 : Math.Clamp((db + 60.0) / 60.0, 0.0, 1.0);
+        MasterLevelText = double.IsNegativeInfinity(db) ? "-∞ dB" : $"{db:F1} dB";
+        OnPropertyChanged(nameof(MasterLevelFraction));
+        OnPropertyChanged(nameof(MasterLevelText));
     }
 
     private async Task ToggleConnectAsync()
@@ -346,7 +357,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 if (pressed)
                     _playerController.Restart(trigger.TrackId);
                 else
-                    _playerController.Pause(trigger.TrackId);
+                    _playerController.Stop(trigger.TrackId);
                 break;
             case "PLAY":
                 _playerController.Play(trigger.TrackId);

@@ -148,6 +148,14 @@ public sealed class TrackViewModel : INotifyPropertyChanged
 
     public void EndSeek() => IsScrubbing = false;
 
+    public double LevelAtPosition()
+    {
+        if (Waveform.Length == 0)
+            return 0.0;
+        var index = Math.Clamp((int)(PositionFraction * Waveform.Length), 0, Waveform.Length - 1);
+        return Waveform[index];
+    }
+
     public void SetPendingPosition(TimeSpan position, double fraction)
     {
         PendingPosition = position;
