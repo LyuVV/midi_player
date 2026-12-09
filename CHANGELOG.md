@@ -46,6 +46,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Android visual pass: readable light text on dark cards, explicit colors for
   all text, smaller paddings/fonts and removal of redundant diagnostics from
   the Track/Setup screens for compact phone layout.
+- Android: no duplicate page headers, shorter tab bar, tabs renamed to MIDI /
+  Debug, master+system volume on one row, one waveform-style progress bar per
+  track, horizontal volume with buttons, connection status next to Stop all.
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile

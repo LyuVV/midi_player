@@ -45,7 +45,6 @@ fun SettingsTab(vm: MainViewModel) {
     val trackIds = config.tracks.map { it.id }
 
     Column(modifier = Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Settings", color = Color(0xFFE5E7EB), fontSize = 20.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B1F27), contentColor = Color(0xFFE5E7EB))) {
             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
