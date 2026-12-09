@@ -11,6 +11,8 @@ import java.io.File
 
 class AudioEngine(private val context: Context, private val store: ConfigStore) {
     private val players = mutableMapOf<String, ExoPlayer>()
+    private var masterVolume = 1.0
+    private val baseVolumes = mutableMapOf<String, Double>()
 
     fun configure(config: AppConfig) {
         close()
@@ -20,7 +22,8 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
                 val player = ExoPlayer.Builder(context).build()
                 player.setMediaItem(MediaItem.fromUri(File(path).toURI().toString()))
                 player.repeatMode = if (track.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                player.volume = track.defaultVolume.coerceIn(0.0, 1.0).toFloat()
+                baseVolumes[track.id] = track.defaultVolume.coerceIn(0.0, 1.0)
+                player.volume = (baseVolumes[track.id]!! * masterVolume).toFloat()
                 player.prepare()
                 players[track.id] = player
                 Log.d(TAG, "loaded ${track.id} from $path")
@@ -49,8 +52,25 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
     fun stopAll() = players.keys.toList().forEach { stop(it) }
 
     fun setVolume(id: String, value: Double) {
-        players[id]?.volume = value.coerceIn(0.0, 1.0).toFloat()
+        val clamped = value.coerceIn(0.0, 1.0)
+        baseVolumes[id] = clamped
+        players[id]?.volume = (clamped * masterVolume).toFloat()
     }
+
+    fun setMasterVolume(value: Double) {
+        masterVolume = value.coerceIn(0.0, 1.0)
+        players.forEach { (id, player) ->
+            player.volume = ((baseVolumes[id] ?: 1.0) * masterVolume).toFloat()
+        }
+    }
+
+    fun setPosition(id: String, positionMs: Long) {
+        players[id]?.seekTo(positionMs.coerceIn(0, (players[id]?.duration ?: 0L).coerceAtLeast(0L)))
+    }
+
+    fun getDuration(id: String): Long = players[id]?.duration?.coerceAtLeast(0L) ?: 0L
+
+    fun positionMs(id: String): Long = players[id]?.currentPosition?.coerceAtLeast(0L) ?: 0L
 
     fun isPlaying(id: String): Boolean = players[id]?.isPlaying ?: false
 
@@ -63,5 +83,6 @@ class AudioEngine(private val context: Context, private val store: ConfigStore) 
     fun close() {
         players.values.forEach { it.release() }
         players.clear()
+        baseVolumes.clear()
     }
 }

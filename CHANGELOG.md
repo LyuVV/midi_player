@@ -37,6 +37,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with battery level when the BLE device exposes the standard battery service.
 - Device information card on the MIDI Setup tab (name, transport, raw packets,
   battery and device properties where available).
+- Android parity: master volume slider, per-trigger buttons with Hold press /
+  release, encoder seek faders with speed, master faders and persisted
+  monitoring state.
 
 - New `desktop/` Avalonia application for Windows with shared `Core` library,
   NAudio/WASAPI playback, track list, MIDI Setup, MIDI Debug and JSON profile

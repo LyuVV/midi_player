@@ -2,6 +2,7 @@ package com.companyname.midiplayer.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.companyname.midiplayer.BuildConfig
 
 private val tabs = listOf("Tracks", "MIDI Setup", "MIDI Debug", "Settings")
+
+private fun triggerLabel(action: String) = when (action.uppercase()) {
+    "PLAY" -> "▶"
+    "STOP" -> "■"
+    "HOLD" -> "⏸"
+    else -> "▶/⏸"
+}
 
 @Composable
 fun MainScreen(viewModel: MainViewModel = viewModel()) {
@@ -88,8 +97,14 @@ private fun TracksTab(vm: MainViewModel) {
     val volumes by vm.volumes.collectAsState()
     val playing by vm.playing.collectAsState()
     val systemVolume by vm.systemVolume.collectAsState()
+    val masterVolume by vm.masterVolume.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Master")
+            Slider(value = masterVolume.toFloat(), onValueChange = { vm.setMasterVolume(it.toDouble()) },
+                valueRange = 0f..1f, modifier = Modifier.weight(1f))
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("System volume")
             Slider(
@@ -107,6 +122,23 @@ private fun TracksTab(vm: MainViewModel) {
                             Text(track.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             Button(onClick = { vm.togglePlay(track.id) }) {
                                 Text(if (playing[track.id] == true) "⏸" else "▶")
+                            }
+                            val triggers = config.noteTriggers.filter { it.trackId == track.id }
+                            if (triggers.isNotEmpty()) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    triggers.forEach { trigger ->
+                                        Button(
+                                            onClick = {},
+                                            modifier = Modifier.pointerInput(trigger) {
+                                                detectTapGestures(onPress = {
+                                                    vm.triggerDown(trigger)
+                                                    tryAwaitRelease()
+                                                    vm.triggerUp(trigger)
+                                                })
+                                            },
+                                        ) { Text(triggerLabel(trigger.action)) }
+                                    }
+                                }
                             }
                         }
                         Slider(
@@ -167,10 +199,14 @@ private fun SetupTab(vm: MainViewModel) {
 @Composable
 private fun DebugTab(vm: MainViewModel) {
     val events by vm.events.collectAsState()
+    val monitoring by vm.monitoringEnabled.collectAsState()
     val clipboard = LocalClipboardManager.current
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { vm.setMonitoringEnabled(!monitoring) }) {
+                Text(if (monitoring) "⏸" else "▶")
+            }
             Button(onClick = { vm.clearLog() }) { Text("🗑") }
             Button(onClick = { clipboard.setText(AnnotatedString(vm.diagnosticsText())) }) { Text("📋") }
             if (BuildConfig.DEBUG) {

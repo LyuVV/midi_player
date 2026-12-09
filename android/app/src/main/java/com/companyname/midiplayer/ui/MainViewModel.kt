@@ -62,6 +62,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val systemVolume: StateFlow<Double> = _systemVolume
 
+    private val _masterVolume = MutableStateFlow(1.0)
+    val masterVolume: StateFlow<Double> = _masterVolume
+
+    private val _monitoringEnabled = MutableStateFlow(
+        runCatching { store.load() }.getOrNull()?.monitoringEnabled ?: true
+    )
+    val monitoringEnabled: StateFlow<Boolean> = _monitoringEnabled
+
+    fun setMasterVolume(value: Double) {
+        audio.setMasterVolume(value)
+        _masterVolume.value = value.coerceIn(0.0, 1.0)
+    }
+
+    fun setMonitoringEnabled(value: Boolean) {
+        _monitoringEnabled.value = value
+        val config = _config.value.copy(monitoringEnabled = value)
+        _config.value = config
+        store.save(store.serialize(config))
+    }
+
+    fun triggerDown(trigger: NoteTriggerOptions) = trigger(trigger, true)
+
+    fun triggerUp(trigger: NoteTriggerOptions) = trigger(trigger, false)
+
     fun setSystemVolume(value: Double) {
         val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val index = (value.coerceIn(0.0, 1.0) * max).toInt()
@@ -260,13 +284,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 config.faders
                     .filter { matchesCc(it, message) }
                     .forEach { applyFader(it, message.value2 / 127.0) }
+                config.masterFaders
+                    .filter { matchesCc(it, message) }
+                    .forEach { setMasterVolume(message.value2 / 127.0) }
                 config.noteTriggers
                     .filter { it.type.equals("CC", true) && matchesChannel(it.channel, message.channel) && it.control == message.value1 }
                     .forEach { trigger(it, message.value2 > 0) }
             }
-            MidiKind.PITCH_BEND -> config.faders
-                .filter { it.type.equals("PitchBend", true) && matchesChannel(it.channel, message.channel) }
-                .forEach { applyFader(it, message.value1 / 16383.0) }
+            MidiKind.PITCH_BEND -> {
+                config.faders
+                    .filter { it.type.equals("PitchBend", true) && matchesChannel(it.channel, message.channel) }
+                    .forEach { applyFader(it, message.value1 / 16383.0) }
+                config.masterFaders
+                    .filter { it.type.equals("PitchBend", true) && matchesChannel(it.channel, message.channel) }
+                    .forEach { setMasterVolume(message.value1 / 16383.0) }
+            }
             MidiKind.NOTE_ON -> if (message.value2 > 0) {
                 config.noteTriggers
                     .filter { it.type.equals("Note", true) && matchesChannel(it.channel, message.channel) && it.note == message.value1 }
@@ -276,6 +308,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .filter { it.type.equals("Note", true) && matchesChannel(it.channel, message.channel) && it.note == message.value1 }
                 .forEach { trigger(it, false) }
             MidiKind.PROGRAM_CHANGE -> Unit
+        }
+        handleSeekFaders(message, config)
+    }
+
+    private val lastSeekStates = mutableMapOf<String, Pair<Int, Long>>()
+
+    private fun handleSeekFaders(message: MidiMessage, config: AppConfig) {
+        val now = System.currentTimeMillis()
+        for (fader in config.scrollFaders) {
+            if (fader.channel >= 0 && fader.channel != message.channel) continue
+            if (fader.trackId.isBlank()) continue
+            val isPitch = fader.type.equals("PitchBend", true)
+            if (!isPitch && fader.control != message.value1) continue
+
+            val value = if (isPitch) message.value1 else message.value2
+            val key = "${fader.type}:${fader.channel}:${fader.control}:${fader.trackId}"
+            val last = lastSeekStates[key]
+            lastSeekStates[key] = value to now
+            if (last == null) continue
+
+            val previous = last.first
+            val (direction, magnitude) = when {
+                isPitch -> {
+                    val diff = value - previous
+                    Math.signum(diff.toDouble()).toInt() to kotlin.math.abs(diff) / 16383.0
+                }
+                previous <= 0 && value >= 100 -> 1 to 1.0
+                previous >= 100 && value <= 0 -> -1 to 1.0
+                else -> {
+                    val diff = value - previous
+                    Math.signum(diff.toDouble()).toInt() to kotlin.math.abs(diff) / 127.0
+                }
+            }
+            if (direction == 0) continue
+
+            val elapsed = (now - last.second).coerceAtLeast(10)
+            val velocity = (200.0 / elapsed).coerceIn(0.25, 6.0)
+            val step = (0.01 * fader.speed * velocity * magnitude * direction).coerceIn(-0.05, 0.05)
+            val duration = audio.getDuration(fader.trackId)
+            if (duration <= 0L || step == 0.0) continue
+
+            val current = audio.positionMs(fader.trackId)
+            val target = (current + duration * step).toLong().coerceIn(0, duration)
+            audio.setPosition(fader.trackId, target)
+            Log.d(TAG, "seek ${fader.trackId} step=$step -> $target ms")
         }
     }
 
