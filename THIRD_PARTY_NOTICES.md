@@ -1,17 +1,17 @@
 # Third-party notices
 
-This project is licensed under the [MIT License](LICENSE). The following
-third-party components are redistributed with the application and keep their
-own licenses.
+This project is licensed under the [MIT License](LICENSE). The third-party
+components below keep their own licenses.
 
-| Component | License | Notes |
+| Component | License | Use |
 | --- | --- | --- |
-| [Open Sans fonts](https://github.com/google/fonts/tree/main/ofl/opensans) (`Resources/Fonts/OpenSans-*.ttf`) | SIL OFL-1.1 (older distributions: Apache-2.0) | Texts: [THIRD_PARTY_LICENSES/OFL-1.1-OpenSans.txt](THIRD_PARTY_LICENSES/OFL-1.1-OpenSans.txt), [THIRD_PARTY_LICENSES/Apache-2.0.txt](THIRD_PARTY_LICENSES/Apache-2.0.txt) |
-| [DryWetMidi](https://github.com/melanchall/drywetmidi) (Windows MIDI input only) | MIT | NuGet package `Melanchall.DryWetMidi` |
-| [.NET MAUI](https://github.com/dotnet/maui) and `Microsoft.Extensions.*` | MIT | Runtime and build-time dependencies |
+| [DryWetMidi](https://github.com/melanchall/drywetmidi) | MIT | Windows MIDI input |
+| [NAudio](https://github.com/naudio/NAudio) | MIT | Windows audio playback and system volume |
+| [Avalonia UI](https://github.com/AvaloniaUI/Avalonia) | MIT | Desktop UI |
+| `Microsoft.Extensions.*` | MIT | Logging and dependency injection |
 
-The application icon (`Resources/AppIcon/*`) and splash artwork
-(`Resources/Splash/splash.svg`) were created by the project author and are
-licensed under the MIT License together with the rest of this repository.
+The application icon and splash artwork (`shared/AppIcon/`, `shared/Splash/`) and
+the Android launcher icons generated from them were created by the project author
+and are licensed under the MIT License together with the rest of this repository.
 
 No other third-party assets or code are bundled.

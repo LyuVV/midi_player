@@ -5,6 +5,7 @@ publish/
 artifacts/
 build/
 .gradle/
+.kotlin/
 local.properties
 TestResults/
 *.dll
@@ -20,7 +21,7 @@ TestResults/
 *.suo
 *.userprefs
 
-# MAUI / mobile artifacts
+# Mobile / signing artifacts
 *.apk
 *.aab
 *.ipa

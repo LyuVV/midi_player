@@ -11,12 +11,14 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - System volume slider on Windows (NAudio endpoint) and Android (`STREAM_MUSIC`).
 - Application icon on desktop and real launcher icons on Android.
 - Window title now includes the application version.
-- Track cards now flow horizontally in a WrapPanel and wrap to the next row.
-  Cards are compact, their width can be changed with − / ➕ buttons, and each
-  card has a vertical volume slider.
+- Track cards flow horizontally and wrap to the next row; their width is
+  adjustable with − / ➕ buttons. Volume is horizontal, in one row with the
+  track's trigger buttons.
 
 ### Removed
 
+- The frozen .NET MAUI app and its unused fonts/splash assets were deleted from
+  the repository; shared assets now live under `shared/`.
 - Debug `Seek: ...` overlay on the Tracks tab.
 
 ### Changed
