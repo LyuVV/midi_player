@@ -167,7 +167,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun disconnect() = controller.disconnect()
 
     fun togglePlay(id: String) {
-        if (!controller.isConnected.value) return
         if (audio.isPlaying(id)) audio.pause(id) else audio.play(id)
         refreshPlaying()
     }

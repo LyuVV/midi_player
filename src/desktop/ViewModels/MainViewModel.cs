@@ -407,12 +407,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void TogglePlay(string trackId)
     {
-        if (!IsConnected)
-        {
-            SetError("MIDI device is not connected.");
-            return;
-        }
-
         ApplyPendingPosition(trackId);
         _playerController.TogglePlay(trackId);
         var track = Tracks.FirstOrDefault(t => t.Id == trackId);
