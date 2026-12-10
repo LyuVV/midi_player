@@ -16,6 +16,7 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
     private bool _manualStop;
     private bool _disposed;
     private double _volumeValue = 1.0;
+    private string? _filePath;
 
     public bool IsPlaying
     {
@@ -37,6 +38,7 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
         lock (_gate)
         {
             DisposeCore();
+            _filePath = filePath;
             _reader = new AudioFileReader(filePath);
             _volume = new VolumeSampleProvider(_reader.ToSampleProvider())
             {
@@ -53,8 +55,8 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
             if (_reader is null || _volume is null)
                 throw new InvalidOperationException("Load must be called before Play.");
 
-            if (_reader.Position >= _reader.Length)
-                _reader.Position = 0;
+            if (_reader.CurrentTime >= _reader.TotalTime - TimeSpan.FromMilliseconds(20))
+                ResetReader();
 
             if (_output is null)
             {
@@ -94,11 +96,7 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
     public void Restart()
     {
         Stop();
-        lock (_gate)
-        {
-            if (_reader is not null)
-                _reader.Position = 0;
-        }
+        SetPosition(TimeSpan.Zero);
         Play();
     }
 
@@ -171,6 +169,21 @@ public sealed class WasapiAudioTrackPlayer : IAudioTrackPlayer
         _output.PlaybackStopped -= OnPlaybackStopped;
         _output.Dispose();
         _output = null;
+    }
+
+    private void ResetReader()
+    {
+        if (_filePath is null)
+            return;
+
+        DisposeOutput();
+        _volume = null;
+        _reader?.Dispose();
+        _reader = new AudioFileReader(_filePath);
+        _volume = new VolumeSampleProvider(_reader.ToSampleProvider())
+        {
+            Volume = (float)_volumeValue,
+        };
     }
 
     private void DisposeCore()
