@@ -1,6 +1,6 @@
 # Third-party notices
 
-This project is licensed under the [MIT License](LICENSE). The third-party
+This project is licensed under the [MIT License](../LICENSE). The third-party
 components below keep their own licenses.
 
 | Component | License | Use |
