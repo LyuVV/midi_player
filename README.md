@@ -89,6 +89,25 @@ BLE MIDI uses the standard BLE MIDI service UUID. If a BLE connection fails with
 host or is not in MIDI mode. USB MIDI works via `MidiManager` on Android and
 WinMM on Windows.
 
+### Tested controller
+
+Development was done with the **M-VAVE SMC-Mixer**: 8 endless 360° encoders,
+8 touch-sensitive faders and 43 assignable buttons, over USB-C or BLE.
+
+- It has **DAW** and **User** modes, switched by holding Shift and pressing
+  Left/Right. The shipped profile is tuned for DAW mode.
+- The encoders are *relative* (endless), which is why seek faders use the
+  direction and rate of changes rather than the absolute CC value.
+- In DAW mode the faders also emit a touch CC in addition to the volume CC, so
+  one physical fader can feed both a volume fader and a seek fader.
+- Windows BLE requires an external BLE MIDI driver; on Android the app connects
+  to the device directly over BLE GATT. USB MIDI works on both platforms.
+- The device signals low battery by blinking the Shift button; it does not
+  necessarily expose the standard BLE battery service, so the battery indicator
+  in the app shows `n/a` if the service is absent.
+- Firmware V013 added fader touch CCs and fixed duplicate MIDI ports when
+  several M-VAVE devices are connected to the same computer.
+
 Demo audio: `python src/tools/generate_demo_tracks.py`.
 
 ## License and credits
