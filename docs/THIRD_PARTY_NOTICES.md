@@ -10,8 +10,8 @@ components below keep their own licenses.
 | [Avalonia UI](https://github.com/AvaloniaUI/Avalonia) | MIT | Desktop UI |
 | `Microsoft.Extensions.*` | MIT | Logging and dependency injection |
 
-The application icon and splash artwork (`shared/AppIcon/`, `shared/Splash/`) and
-the Android launcher icons generated from them were created by the project author
-and are licensed under the MIT License together with the rest of this repository.
+The application icon (`../shared/AppIcon/`) and the Android launcher icons
+generated from it were created by the project author and are licensed under the
+MIT License together with the rest of this repository.
 
 No other third-party assets or code are bundled.

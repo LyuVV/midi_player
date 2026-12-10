@@ -21,13 +21,13 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Test
-        run: dotnet test tests/MidiPlayer.Tests/MidiPlayer.Tests.csproj -c Release --collect:"XPlat Code Coverage" -p:CoverletOutputFormat=cobertura
+        run: dotnet test test/MidiPlayer.Tests/MidiPlayer.Tests.csproj -c Release --collect:"XPlat Code Coverage" -p:CoverletOutputFormat=cobertura
 
       - name: Upload coverage
         uses: actions/upload-artifact@v5
         with:
           name: coverage
-          path: tests/**/TestResults/**/coverage.cobertura.xml
+          path: test/**/TestResults/**/coverage.cobertura.xml
 
   build-desktop:
     name: Build Windows (Avalonia)
@@ -42,7 +42,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Publish self-contained Windows build
-        run: dotnet publish desktop/MidiPlayer.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
+        run: dotnet publish src/desktop/MidiPlayer.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v5
@@ -70,14 +70,14 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build AAB
-        working-directory: android
+        working-directory: src/android
         run: ./gradlew bundleRelease --no-daemon
 
       - name: Upload AAB
         uses: actions/upload-artifact@v5
         with:
           name: android-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: src/android/app/build/outputs/bundle/release/app-release.aab
 
   release:
     name: Create Release

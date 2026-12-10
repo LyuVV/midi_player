@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\core\MidiPlayer.Core.csproj" />
+    <ProjectReference Include="..\..\src\core\MidiPlayer.Core.csproj" />
   </ItemGroup>
 
 </Project>
