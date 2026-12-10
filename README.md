@@ -95,7 +95,9 @@ Development was done with the **M-VAVE SMC-Mixer**: 8 endless 360° encoders,
 8 touch-sensitive faders and 43 assignable buttons, over USB-C or BLE.
 
 - It has **DAW** and **User** modes, switched by holding Shift and pressing
-  Left/Right. The shipped profile is tuned for DAW mode.
+  Left/Right. The shipped profile is tuned for DAW mode. BLE MIDI data is only
+  produced in DAW mode — if the debug log shows the connection but no packets,
+  switch the device to DAW mode and disconnect it from the PC.
 - The encoders are *relative* (endless), which is why seek faders use the
   direction and rate of changes rather than the absolute CC value.
 - In DAW mode the faders also emit a touch CC in addition to the volume CC, so

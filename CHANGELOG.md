@@ -4,6 +4,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-10
+
+### Fixed
+
+- Android BLE MIDI: restored the proven single-characteristic subscription
+  (no MTU change, no keepalive), so the SMC-Mixer now streams events over BLE.
+- Hold buttons on both platforms correctly play while held and stop on release.
+- Play buttons work without a MIDI device connected.
+- Desktop track playback restarts from the beginning after reaching the end.
+
+### Added
+
+- Real RMS waveforms decoded with MediaCodec on Android; seek slider layered
+  over the waveform.
+- Track cards show their number and a ⏯ button when no MIDI triggers exist.
+- System file picker for audio paths, encoder seek fader editor and detailed
+  GATT diagnostics for BLE troubleshooting.
+
+### Changed
+
+- Compact, readable Android UI with uniform icon buttons and a shorter tab bar.
+- Repository reorganized into `src/`, `test/` and `shared/`; CI switched to
+  Node 24-compatible actions and a working Android SDK setup.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

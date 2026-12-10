@@ -57,6 +57,21 @@ class MidiController(private val context: Context) {
     private val _deviceInfo = MutableStateFlow("No MIDI device connected")
     val deviceInfo: StateFlow<String> = _deviceInfo
 
+    private fun subscribeMidi(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+        val cccd = characteristic.getDescriptor(CCCD) ?: return
+        g.setCharacteristicNotification(characteristic, true)
+        val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        Log.d(TAG, "subscribing ${characteristic.uuid} value=${value.joinToString { "%02X".format(it) }}")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            g.writeDescriptor(cccd, value)
+        } else {
+            @Suppress("DEPRECATION")
+            cccd.value = value
+            @Suppress("DEPRECATION")
+            g.writeDescriptor(cccd)
+        }
+    }
+
     private val _events = MutableStateFlow<List<String>>(emptyList())
     val events: StateFlow<List<String>> = _events
 
@@ -232,6 +247,12 @@ class MidiController(private val context: Context) {
                     _status.value = "BLE service discovery failed: $status"
                     return
                 }
+                g.services.forEach { srv ->
+                    Log.d(TAG, "service ${srv.uuid}")
+                    srv.characteristics.forEach { ch ->
+                        Log.d(TAG, "  char ${ch.uuid} props=${ch.properties} descriptors=${ch.descriptors.map { it.uuid }}")
+                    }
+                }
                 val service = g.getService(BLE_SERVICE)
                 val characteristic = service?.getCharacteristic(BLE_CHARACTERISTIC)
                 Log.d(TAG, "MIDI service=${service != null} characteristic=${characteristic != null}")
@@ -239,18 +260,7 @@ class MidiController(private val context: Context) {
                     _status.value = "BLE MIDI service not found. Check the device mode."
                     return
                 }
-                g.setCharacteristicNotification(characteristic, true)
-                val cccd = characteristic.getDescriptor(CCCD)
-                if (cccd != null) {
-                    @Suppress("DEPRECATION")
-                    cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                    @Suppress("DEPRECATION")
-                    g.writeDescriptor(cccd)
-                } else {
-                    cancelBleTimeout()
-                    _status.value = "Connected: ${bt.name}"
-                    _isConnected.value = true
-                }
+                subscribeMidi(g, characteristic)
 
                 val battery = g.getService(BLE_BATTERY_SERVICE)?.getCharacteristic(BLE_BATTERY_LEVEL)
                 if (battery != null) {
@@ -260,7 +270,7 @@ class MidiController(private val context: Context) {
             }
 
             override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-                Log.d(TAG, "descriptor write status=$status")
+                Log.d(TAG, "descriptor write ${descriptor.characteristic?.uuid} status=$status")
                 if (status == BluetoothGatt.GATT_SUCCESS) {
                     cancelBleTimeout()
                     _status.value = "Connected: ${bt.name}"
@@ -276,9 +286,7 @@ class MidiController(private val context: Context) {
                 characteristic: BluetoothGattCharacteristic,
             ) {
                 val value = characteristic.value ?: return
-                Log.d(TAG, "BLE packet(old) size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
-                _packetCount.value++
-                if (value.size >= 3) parse(value, 2, value.size - 2)
+                handleBlePacket(characteristic.uuid, value)
             }
 
             @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -287,9 +295,7 @@ class MidiController(private val context: Context) {
                 characteristic: BluetoothGattCharacteristic,
                 value: ByteArray,
             ) {
-                Log.d(TAG, "BLE packet(new) size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
-                _packetCount.value++
-                if (value.size >= 3) parse(value, 2, value.size - 2)
+                handleBlePacket(characteristic.uuid, value)
             }
 
             @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
@@ -329,7 +335,7 @@ class MidiController(private val context: Context) {
             @Suppress("DEPRECATION")
             bt.connectGatt(context, false, callback)
         }
-        gatt?.requestMtu(517)
+
     }
 
     private fun cancelBleTimeout() {
@@ -357,6 +363,17 @@ class MidiController(private val context: Context) {
             Log.d(TAG, "raw bytes: ${msg.copyOfRange(offset, offset + count).joinToString(" ") { "%02X".format(it) }}")
             _packetCount.value++
             parse(msg, offset, count)
+        }
+    }
+
+    private fun handleBlePacket(uuid: UUID, value: ByteArray) {
+        Log.d(TAG, "BLE packet uuid=$uuid size=${value.size} ${value.joinToString(" ") { "%02X".format(it) }}")
+        _packetCount.value++
+        if (value.isEmpty()) return
+        if (value[0].toInt() and 0x80 != 0 && value.size >= 3) {
+            parse(value, 2, value.size - 2)
+        } else {
+            parse(value, 0, value.size)
         }
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Slider
@@ -40,6 +43,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -180,11 +185,11 @@ private fun TrackCard(
                     valueRange = 0f..1f, modifier = Modifier.weight(1f))
                 val triggers = vm.config.value.noteTriggers.filter { it.trackId == track.id }
                 if (triggers.isEmpty()) {
-                    Button(onClick = { vm.togglePlay(track.id) }, modifier = Modifier.height(28.dp)) {
-                        Text("⏯", color = if (isPlaying) Accent else TextPrimary, fontSize = 12.sp)
+                    TrackActionButton("⏯", active = isPlaying, description = "Play or pause") {
+                        vm.togglePlay(track.id)
                     }
                 } else {
-                    triggers.forEach { TriggerChip(vm, it) }
+                    triggers.forEach { trigger -> TriggerButton(vm, trigger) }
                 }
             }
             Box(modifier = Modifier.fillMaxWidth().height(28.dp)) {
@@ -223,17 +228,50 @@ private fun Waveform(samples: FloatArray, position: Float, seed: Int) {
 }
 
 @Composable
-private fun TriggerChip(vm: MainViewModel, trigger: NoteTriggerOptions) {
+private fun TrackActionButton(
+    label: String,
+    active: Boolean = false,
+    description: String = label,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.height(30.dp).semantics { contentDescription = description },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (active) Color(0xFF3B2A5A) else Color(0xFF2A2F3A),
+            contentColor = if (active) Accent else TextPrimary,
+        ),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+        shape = RoundedCornerShape(6.dp),
+    ) { Text(label, fontSize = 12.sp) }
+}
+
+@Composable
+private fun TriggerButton(vm: MainViewModel, trigger: NoteTriggerOptions) {
+    val label = triggerLabel(trigger.action)
+    if (!trigger.action.equals("Hold", true)) {
+        TrackActionButton(label, description = "Trigger $label") {
+            vm.triggerDown(trigger)
+            vm.triggerUp(trigger)
+        }
+        return
+    }
+
     Box(
-        modifier = Modifier.height(28.dp).background(CardBg).pointerInput(trigger) {
-            detectTapGestures(onPress = {
-                vm.triggerDown(trigger)
-                tryAwaitRelease()
-                vm.triggerUp(trigger)
-            })
-        }.padding(horizontal = 8.dp),
+        modifier = Modifier.height(30.dp)
+            .background(Color(0xFF2A2F3A), RoundedCornerShape(6.dp))
+            .border(1.dp, Color(0xFF4B5563), RoundedCornerShape(6.dp))
+            .pointerInput(trigger) {
+                detectTapGestures(onPress = {
+                    vm.triggerDown(trigger)
+                    tryAwaitRelease()
+                    vm.triggerUp(trigger)
+                })
+            }
+            .padding(horizontal = 10.dp)
+            .semantics { contentDescription = "Hold trigger" },
         contentAlignment = Alignment.Center,
-    ) { Text(triggerLabel(trigger.action), color = TextPrimary, fontSize = 11.sp) }
+    ) { Text(label, color = Accent, fontSize = 12.sp) }
 }
 
 @Composable
@@ -269,6 +307,8 @@ private fun SetupTab(vm: MainViewModel) {
 private fun DebugTab(vm: MainViewModel) {
     val events by vm.events.collectAsState()
     val monitoring by vm.monitoringEnabled.collectAsState()
+    val connected by vm.isConnected.collectAsState()
+    val packets by vm.packetCount.collectAsState()
     val clipboard = LocalClipboardManager.current
 
     Column(modifier = Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -287,6 +327,12 @@ private fun DebugTab(vm: MainViewModel) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(6.dp)) {
                 items(events) { line -> Text(line, color = TextPrimary, fontSize = 11.sp) }
             }
+        }
+        if (connected && packets == 0) {
+            Text(
+                "No MIDI data received. Check device mode: hold Shift + Left/Right to switch to DAW mode, and disconnect it from the PC.",
+                color = Color(0xFFFBBF24), fontSize = 11.sp,
+            )
         }
         Text("${events.size} events", color = TextMuted, fontSize = 11.sp)
     }
