@@ -51,6 +51,7 @@ import com.companyname.midiplayer.config.TrackOptions
 fun SettingsTab(vm: MainViewModel) {
     val config by vm.config.collectAsState()
     val status by vm.settingsStatus.collectAsState()
+    val expanded by vm.expandedSections.collectAsState()
     val clipboard = LocalClipboardManager.current
     val trackIds = config.tracks.map { it.id }
 
@@ -70,7 +71,8 @@ fun SettingsTab(vm: MainViewModel) {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { SectionTitle("Tracks") }
+            item { SectionTitle("Tracks", vm, "Tracks") }
+            if (expanded["Tracks"] != false) {
             config.tracks.forEachIndexed { index, track ->
                 item(key = "track-${track.id}") {
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -97,8 +99,10 @@ fun SettingsTab(vm: MainViewModel) {
                 }
             }
             item { Button(onClick = { vm.addTrack() }) { Text("Add track") } }
+            }
 
-            item { SectionTitle("Faders (track volume)") }
+            item { SectionTitle("Faders (track volume)", vm, "Faders", "Faders") }
+            if (expanded["Faders"] != false) {
             config.faders.forEachIndexed { index, fader ->
                 item(key = "fader-$index") {
                     FaderCard(index, fader, trackIds,
@@ -107,8 +111,10 @@ fun SettingsTab(vm: MainViewModel) {
                 }
             }
             item { Button(onClick = { vm.addFader() }) { Text("Add fader") } }
+            }
 
-            item { SectionTitle("Master faders (all tracks)") }
+            item { SectionTitle("Master faders (all tracks)", vm, "MasterFaders", "MasterFaders") }
+            if (expanded["MasterFaders"] != false) {
             config.masterFaders.forEachIndexed { index, fader ->
                 item(key = "master-$index") {
                     FaderCard(index, fader, trackIds,
@@ -117,8 +123,10 @@ fun SettingsTab(vm: MainViewModel) {
                 }
             }
             item { Button(onClick = { vm.addMasterFader() }) { Text("Add master fader") } }
+            }
 
-            item { SectionTitle("Note / CC triggers (buttons)") }
+            item { SectionTitle("Note / CC triggers (buttons)", vm, "Triggers", "Triggers") }
+            if (expanded["Triggers"] != false) {
             config.noteTriggers.forEachIndexed { index, trigger ->
                 item(key = "trigger-$index") {
                     TriggerCard(index, trigger, trackIds,
@@ -127,8 +135,10 @@ fun SettingsTab(vm: MainViewModel) {
                 }
             }
             item { Button(onClick = { vm.addTrigger() }) { Text("Add trigger") } }
+            }
 
-            item { SectionTitle("Track seek faders") }
+            item { SectionTitle("Track seek faders", vm, "ScrollFaders", "ScrollFaders") }
+            if (expanded["ScrollFaders"] != false) {
             config.scrollFaders.forEachIndexed { index, fader ->
                 item(key = "scroll-$index") {
                     ScrollFaderCard(index, fader, trackIds,
@@ -137,13 +147,36 @@ fun SettingsTab(vm: MainViewModel) {
                 }
             }
             item { Button(onClick = { vm.addScrollFader() }) { Text("Add seek fader") } }
+            }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, color = Color(0xFFBB86FC), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+private fun SectionTitle(
+    text: String,
+    vm: MainViewModel,
+    sectionKey: String,
+    learnKey: String? = null,
+) {
+    val learning by vm.learningSection.collectAsState()
+    val expanded by vm.expandedSections.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.weight(1f).clickable { vm.toggleSection(sectionKey) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(if (expanded[sectionKey] != false) "▾" else "▸", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+            Text(text, color = Color(0xFFBB86FC), fontSize = 13.sp,
+                modifier = Modifier.padding(start = 4.dp))
+        }
+        if (learnKey != null) {
+            Button(onClick = { vm.toggleLearning(learnKey) }, modifier = Modifier.height(28.dp)) {
+                Text(if (learning == learnKey) "⏹" else "🎯", fontSize = 11.sp)
+            }
+        }
+    }
 }
 
 @Composable

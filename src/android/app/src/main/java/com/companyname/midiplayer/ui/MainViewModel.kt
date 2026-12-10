@@ -58,6 +58,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _waveforms = MutableStateFlow<Map<String, FloatArray>>(emptyMap())
     val waveforms: StateFlow<Map<String, FloatArray>> = _waveforms
 
+    private val _learningSection = MutableStateFlow<String?>(null)
+    val learningSection: StateFlow<String?> = _learningSection
+
+    private val _expandedSections = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val expandedSections: StateFlow<Map<String, Boolean>> = _expandedSections
+
+    fun toggleSection(key: String) {
+        val current = _expandedSections.value[key] ?: true
+        val updated = _expandedSections.value + (key to !current)
+        _expandedSections.value = updated
+        val config = _config.value.copy(expandedSections = updated)
+        _config.value = config
+        store.save(store.serialize(config))
+        _settingsText.value = store.serialize(config)
+    }
+
+    fun toggleLearning(section: String) {
+        _learningSection.value = if (_learningSection.value == section) null else section
+        _settingsStatus.value = if (_learningSection.value == null) "MIDI add mode stopped."
+            else "MIDI add mode: $section. Press a button / move a control."
+    }
+
     fun refreshPositions() {
         _positions.value = _config.value.tracks.associate { track ->
             val duration = audio.getDuration(track.id)
@@ -303,6 +325,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _volumes.value = config.tracks.associate { it.id to it.defaultVolume.coerceIn(0.0, 1.0) }
         _playing.value = config.tracks.associate { it.id to false }
         _settingsText.value = store.serialize(config)
+        val defaults = listOf("Tracks", "Faders", "MasterFaders", "Triggers", "ScrollFaders")
+            .associateWith { true }.toMutableMap()
+        defaults.putAll(config.expandedSections)
+        _expandedSections.value = defaults
         viewModelScope.launch(Dispatchers.Default) {
             _waveforms.value = config.tracks.associate { it.id to audio.getWaveform(it.id) }
         }
@@ -346,6 +372,98 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             MidiKind.PROGRAM_CHANGE -> Unit
         }
         handleSeekFaders(message, config)
+        _learningSection.value?.let { addFromMidi(it, message) }
+    }
+
+    private fun addFromMidi(section: String, message: MidiMessage) {
+        val trackId = _config.value.tracks.firstOrNull()?.id ?: ""
+        var added: String? = null
+
+        if (section == "Faders" || section == "MasterFaders") {
+            val isMaster = section == "MasterFaders"
+            when (message.kind) {
+                MidiKind.CONTROL_CHANGE -> {
+                    val exists = if (isMaster) _config.value.masterFaders
+                        .any { it.type == "CC" && it.channel == message.channel && it.control == message.value1 }
+                    else _config.value.faders
+                        .any { it.type == "CC" && it.channel == message.channel && it.control == message.value1 }
+                    if (!exists) {
+                        modifyConfig { cfg ->
+                            val item = FaderOptions(type = "CC", channel = message.channel,
+                                control = message.value1, trackId = if (isMaster) "" else trackId)
+                            if (isMaster) cfg.copy(masterFaders = cfg.masterFaders + item)
+                            else cfg.copy(faders = cfg.faders + item)
+                        }
+                        added = "CC ${message.value1}"
+                    }
+                }
+                MidiKind.PITCH_BEND -> {
+                    val exists = if (isMaster) _config.value.masterFaders
+                        .any { it.type == "PitchBend" && it.channel == message.channel }
+                    else _config.value.faders
+                        .any { it.type == "PitchBend" && it.channel == message.channel }
+                    if (!exists) {
+                        modifyConfig { cfg ->
+                            val item = FaderOptions(type = "PitchBend", channel = message.channel, trackId = trackId)
+                            if (isMaster) cfg.copy(masterFaders = cfg.masterFaders + item)
+                            else cfg.copy(faders = cfg.faders + item)
+                        }
+                        added = "Pitch Bend"
+                    }
+                }
+                else -> Unit
+            }
+        } else if (section == "Triggers") {
+            when (message.kind) {
+                MidiKind.CONTROL_CHANGE -> {
+                    if (_config.value.noteTriggers.none {
+                        it.type == "CC" && it.channel == message.channel && it.control == message.value1
+                    }) {
+                        modifyConfig { cfg -> cfg.copy(noteTriggers = cfg.noteTriggers + NoteTriggerOptions(
+                            type = "CC", channel = message.channel, control = message.value1,
+                            trackId = trackId, action = "Toggle")) }
+                        added = "CC button ${message.value1}"
+                    }
+                }
+                MidiKind.NOTE_ON -> if (message.value2 > 0 &&
+                    _config.value.noteTriggers.none {
+                        it.type == "Note" && it.channel == message.channel && it.note == message.value1
+                    }) {
+                    modifyConfig { cfg -> cfg.copy(noteTriggers = cfg.noteTriggers + NoteTriggerOptions(
+                        type = "Note", channel = message.channel, note = message.value1,
+                        trackId = trackId, action = "Toggle")) }
+                    added = "Note ${message.value1}"
+                }
+                else -> Unit
+            }
+        } else if (section == "ScrollFaders") {
+            when (message.kind) {
+                MidiKind.CONTROL_CHANGE -> {
+                    if (_config.value.scrollFaders.none {
+                        it.type == "CC" && it.channel == message.channel && it.control == message.value1
+                    }) {
+                        modifyConfig { cfg -> cfg.copy(scrollFaders = cfg.scrollFaders + ScrollFaderOptions(
+                            type = "CC", channel = message.channel, control = message.value1,
+                            trackId = trackId, speed = 1.0)) }
+                        added = "CC encoder ${message.value1}"
+                    }
+                }
+                MidiKind.PITCH_BEND -> {
+                    if (_config.value.scrollFaders.none {
+                        it.type == "PitchBend" && it.channel == message.channel
+                    }) {
+                        modifyConfig { cfg -> cfg.copy(scrollFaders = cfg.scrollFaders + ScrollFaderOptions(
+                            type = "PitchBend", channel = message.channel, trackId = trackId, speed = 1.0)) }
+                        added = "Pitch Bend encoder"
+                    }
+                }
+                else -> Unit
+            }
+        }
+
+        if (added != null) {
+            _settingsStatus.value = "Added $added (ch ${message.channel + 1}) to $section."
+        }
     }
 
     private val lastSeekStates = mutableMapOf<String, Pair<Int, Long>>()

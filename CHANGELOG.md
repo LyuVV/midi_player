@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- MIDI "add mode" in Settings: each section (faders, master faders, triggers,
+  seek faders) has a 🎯 button that captures the next played button / moved
+  control and adds it without duplicates. Available on desktop and Android.
+- Collapsible Settings sections on Android with state saved in
+  `ExpandedSections`.
+
+### Changed
+
+- Uniform, compact track action buttons on Android with accessibility labels.
+
 ## [1.2.0] - 2026-12-10
 
 ### Fixed

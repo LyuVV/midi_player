@@ -73,6 +73,17 @@
 
                 <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
                     <Expander Header="Faders (track volume)" IsExpanded="{Binding FadersExpanded}">
+                        <Expander.HeaderTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="Faders (track volume)" FontWeight="SemiBold" />
+                                    <Button Grid.Column="1"
+                                            Content="{Binding #Root.DataContext.FaderLearnButtonText}"
+                                            Command="{Binding #Root.DataContext.ToggleFaderLearnCommand}"
+                                            Padding="6,2" FontSize="11" />
+                                </Grid>
+                            </DataTemplate>
+                        </Expander.HeaderTemplate>
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding Faders}">
                                 <ItemsControl.ItemTemplate>
@@ -104,6 +115,17 @@
 
                 <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
                     <Expander Header="Master faders (all tracks)" IsExpanded="{Binding MasterFadersExpanded}">
+                        <Expander.HeaderTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="Master faders (all tracks)" FontWeight="SemiBold" />
+                                    <Button Grid.Column="1"
+                                            Content="{Binding #Root.DataContext.MasterFaderLearnButtonText}"
+                                            Command="{Binding #Root.DataContext.ToggleMasterFaderLearnCommand}"
+                                            Padding="6,2" FontSize="11" />
+                                </Grid>
+                            </DataTemplate>
+                        </Expander.HeaderTemplate>
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding MasterFaders}">
                                 <ItemsControl.ItemTemplate>
@@ -135,6 +157,17 @@
 
                 <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
                     <Expander Header="Note / CC triggers (buttons)" IsExpanded="{Binding TriggersExpanded}">
+                        <Expander.HeaderTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="Note / CC triggers (buttons)" FontWeight="SemiBold" />
+                                    <Button Grid.Column="1"
+                                            Content="{Binding #Root.DataContext.TriggerLearnButtonText}"
+                                            Command="{Binding #Root.DataContext.ToggleTriggerLearnCommand}"
+                                            Padding="6,2" FontSize="11" />
+                                </Grid>
+                            </DataTemplate>
+                        </Expander.HeaderTemplate>
                         <StackPanel Spacing="8">
                             <ItemsControl ItemsSource="{Binding NoteTriggers}">
                                 <ItemsControl.ItemTemplate>
@@ -164,6 +197,17 @@
 
                 <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="12">
                     <Expander Header="Track seek faders (encoder)" IsExpanded="{Binding ScrollFadersExpanded}">
+                        <Expander.HeaderTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="Track seek faders (encoder)" FontWeight="SemiBold" />
+                                    <Button Grid.Column="1"
+                                            Content="{Binding #Root.DataContext.ScrollFaderLearnButtonText}"
+                                            Command="{Binding #Root.DataContext.ToggleScrollFaderLearnCommand}"
+                                            Padding="6,2" FontSize="11" />
+                                </Grid>
+                            </DataTemplate>
+                        </Expander.HeaderTemplate>
                         <StackPanel Spacing="8">
                             <TextBlock Text="Encoder input: direction and tick rate are used, not the absolute value. Speed scales each step (base 1% of track)."
                                        TextWrapping="Wrap" FontSize="11" Foreground="#9CA3AF" />
