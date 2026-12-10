@@ -2,6 +2,7 @@ package com.companyname.midiplayer.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -117,6 +119,7 @@ private fun TracksTab(vm: MainViewModel) {
     val masterVolume by vm.masterVolume.collectAsState()
     val connected by vm.isConnected.collectAsState()
     val waveforms by vm.waveforms.collectAsState()
+    val playing by vm.playing.collectAsState()
 
     LaunchedEffect(Unit) {
         while (true) { vm.refreshPositions(); delay(120) }
@@ -138,9 +141,10 @@ private fun TracksTab(vm: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            items(config.tracks, key = { it.id }) { track ->
-                TrackCard(vm, track, volumes[track.id] ?: track.defaultVolume,
-                    positions[track.id] ?: 0f, waveforms[track.id] ?: FloatArray(0))
+            itemsIndexed(config.tracks, key = { _, track -> track.id }) { index, track ->
+                TrackCard(vm, track, index + 1, volumes[track.id] ?: track.defaultVolume,
+                    positions[track.id] ?: 0f, waveforms[track.id] ?: FloatArray(0),
+                    playing[track.id] == true)
             }
         }
 
@@ -156,18 +160,32 @@ private fun TracksTab(vm: MainViewModel) {
 private fun TrackCard(
     vm: MainViewModel,
     track: com.companyname.midiplayer.config.TrackOptions,
+    number: Int,
     volume: Double,
     position: Float,
     samples: FloatArray,
+    isPlaying: Boolean,
 ) {
     Card(colors = cardColors()) {
         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(track.name, color = TextPrimary, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "$number", color = Accent, fontSize = 12.sp,
+                    modifier = Modifier.border(1.dp, Accent).padding(horizontal = 4.dp, vertical = 1.dp),
+                )
+                Text(track.name, color = TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Slider(value = volume.toFloat(), onValueChange = { vm.setVolume(track.id, it.toDouble()) },
                     valueRange = 0f..1f, modifier = Modifier.weight(1f))
                 val triggers = vm.config.value.noteTriggers.filter { it.trackId == track.id }
-                triggers.forEach { TriggerChip(vm, it) }
+                if (triggers.isEmpty()) {
+                    Button(onClick = { vm.togglePlay(track.id) }, modifier = Modifier.height(28.dp)) {
+                        Text("⏯", color = if (isPlaying) Accent else TextPrimary, fontSize = 12.sp)
+                    }
+                } else {
+                    triggers.forEach { TriggerChip(vm, it) }
+                }
             }
             Box(modifier = Modifier.fillMaxWidth().height(28.dp)) {
                 Waveform(samples, position, seed = track.id.hashCode())

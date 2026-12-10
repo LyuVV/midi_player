@@ -233,8 +233,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         SetCardWidth(config.CardWidth > 0 ? config.CardWidth : 320.0);
 
         Tracks.Clear();
-        foreach (var track in config.Tracks)
+        for (var index = 0; index < config.Tracks.Length; index++)
         {
+            var track = config.Tracks[index];
             _playerController.Tracks.TryGetValue(track.Id, out var state);
             var waveform = state?.Envelope?.Samples.ToArray()
                 ?? (state is not null ? WaveformLoader.Load(state.Path) : []);
@@ -249,11 +250,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                         : null))
                 .ToList();
             if (buttons.Count == 0)
-                buttons.Add(new TrackButtonViewModel("▶/⏸", new RelayCommand(() => TogglePlay(track.Id))));
+                buttons.Add(new TrackButtonViewModel("⏯", new RelayCommand(() => TogglePlay(track.Id))));
 
             Tracks.Add(new TrackViewModel(
                 track.Id,
                 track.Name,
+                index + 1,
                 state?.BaseVolume ?? Math.Clamp(track.DefaultVolume, 0.0, 1.0),
                 waveform,
                 buttons,
@@ -362,9 +364,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private static string TriggerLabel(string action) => action.ToUpperInvariant() switch
     {
         "PLAY" => "▶",
-        "STOP" => "■",
-        "HOLD" => "⏸",
-        _ => "▶/⏸",
+        "STOP" => "⏹️",
+        "HOLD" => "⏺️",
+        _ => "⏯️",
     };
 
     private void ApplyTrigger(NoteTriggerOptions trigger, bool pressed)

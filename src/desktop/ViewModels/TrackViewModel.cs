@@ -18,6 +18,7 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     public TrackViewModel(
         string id,
         string name,
+        int number,
         double volume,
         double[] waveform,
         IEnumerable<TrackButtonViewModel> buttons,
@@ -26,6 +27,7 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     {
         Id = id;
         Name = name;
+        Number = number;
         _volume = volume;
         Waveform = waveform;
         Buttons = new ObservableCollection<TrackButtonViewModel>(buttons);
@@ -36,6 +38,8 @@ public sealed class TrackViewModel : INotifyPropertyChanged
     public string Id { get; }
 
     public string Name { get; }
+
+    public int Number { get; }
 
     public bool IsPlaying
     {

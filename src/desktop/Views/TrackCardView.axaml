@@ -6,8 +6,15 @@
              x:DataType="vm:TrackViewModel">
     <Border BorderBrush="#333844" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,0,6,6">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" />
+		
+		    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                <Border BorderBrush="#BB86FC" BorderThickness="1" CornerRadius="4" Padding="4,1">
+                    <TextBlock Text="{Binding Number}" FontSize="12" Foreground="#BB86FC" />
+                </Border>
+                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </StackPanel>
+			
             <ItemsControl Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Buttons}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -19,7 +26,7 @@
                         <views:TriggerButton Content="{Binding Label}"
                                              PressedCommand="{Binding PressedCommand}"
                                              ReleasedCommand="{Binding ReleasedCommand}"
-                                             Padding="6,2" FontSize="11" />
+                                             Padding="6,2" FontSize="20" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
